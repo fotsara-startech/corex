@@ -73,7 +73,7 @@ class _ZoneFormDialogState extends State<ZoneFormDialog> {
     }
 
     if (_quartiers.isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez ajouter au moins un quartier',
         snackPosition: SnackPosition.BOTTOM,
@@ -82,7 +82,7 @@ class _ZoneFormDialogState extends State<ZoneFormDialog> {
     }
 
     if (_selectedAgenceId == null) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez sélectionner une agence',
         snackPosition: SnackPosition.BOTTOM,

@@ -27,7 +27,7 @@ class _HistoriqueClientScreenState extends State<HistoriqueClientScreen> with Si
       _authController = Get.find<AuthController>();
     } catch (e) {
       Get.back();
-      Get.snackbar('Erreur', 'Accès non autorisé');
+      safeSnackbar('Erreur', 'Accès non autorisé');
       return;
     }
 
@@ -35,7 +35,7 @@ class _HistoriqueClientScreenState extends State<HistoriqueClientScreen> with Si
     final user = _authController.currentUser.value;
     if (user == null || user.role != 'client') {
       Get.back();
-      Get.snackbar('Erreur', 'Accès non autorisé');
+      safeSnackbar('Erreur', 'Accès non autorisé');
       return;
     }
 
@@ -78,7 +78,7 @@ class _HistoriqueClientScreenState extends State<HistoriqueClientScreen> with Si
       print('✅ [HISTORIQUE] Chargé ${_coursesTerminees.length} courses et ${_colisTermines.length} colis');
     } catch (e) {
       print('❌ [HISTORIQUE] Erreur chargement: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger votre historique: $e',
         snackPosition: SnackPosition.BOTTOM,

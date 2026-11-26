@@ -44,7 +44,7 @@ class _ClientSearchDialogState extends State<ClientSearchDialog> {
       _searchResults.value = results;
     } catch (e) {
       print('❌ [CLIENT_SEARCH] Erreur recherche: $e');
-      Get.snackbar('Erreur', 'Erreur lors de la recherche');
+      safeSnackbar('Erreur', 'Erreur lors de la recherche');
     } finally {
       _isSearching.value = false;
     }

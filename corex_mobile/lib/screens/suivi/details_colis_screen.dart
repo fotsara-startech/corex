@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:corex_shared/controllers/suivi_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
 import 'package:intl/intl.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class DetailsColisScreen extends StatelessWidget {
   const DetailsColisScreen({super.key});
@@ -338,7 +339,7 @@ class DetailsColisScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () async {
               if (selectedStatut == null) {
-                Get.snackbar('Erreur', 'Veuillez sélectionner un statut');
+                safeSnackbar('Erreur', 'Veuillez sélectionner un statut');
                 return;
               }
 

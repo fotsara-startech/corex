@@ -6,6 +6,7 @@ import 'package:corex_shared/models/livraison_model.dart';
 import 'package:corex_shared/models/colis_model.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 // import 'package:image_picker/image_picker.dart';
 
 class DetailsLivraisonScreen extends StatefulWidget {
@@ -570,7 +571,7 @@ class _DetailsLivraisonScreenState extends State<DetailsLivraisonScreen> {
                   if (livraison.paiementALaLivraison && paiementCollecte) {
                     final montant = double.tryParse(montantController.text);
                     if (montant == null || montant <= 0) {
-                      Get.snackbar(
+                      safeSnackbar(
                         'Erreur',
                         'Veuillez saisir un montant valide',
                         backgroundColor: Colors.red,

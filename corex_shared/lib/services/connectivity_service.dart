@@ -1,47 +1,64 @@
-import 'package:get/get.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 
+import 'package:get/get.dart';
+
+import 'connectivity_probe.dart';
+
+/// Surveille la connexion reseau.
+///
+/// ATTENTION — quota Firestore : cette classe faisait auparavant un
+/// `collection('_test').limit(1).get(Source.server)` toutes les 30 secondes.
+/// Une requete qui ne renvoie aucun document est quand meme facturee une
+/// lecture : cela representait ~2 880 lectures par jour et par poste, en
+/// pure perte, meme application inactive.
+///
+/// Le test se fait desormais par une resolution DNS (gratuite, hors
+/// Firestore) et a un rythme bien plus lent. Firestore gere de toute facon
+/// lui-meme sa file d'attente hors ligne : connaitre l'etat du reseau sert
+/// seulement a afficher l'indicateur et a declencher la synchronisation.
 class ConnectivityService extends GetxService {
   final RxBool isConnected = true.obs;
   bool _wasOffline = false;
+  Timer? _timer;
+
+  /// Intervalle entre deux verifications. Volontairement long : l'objectif
+  /// est d'afficher un indicateur, pas de detecter la coupure a la seconde.
+  static const Duration checkInterval = Duration(minutes: 2);
 
   @override
   void onInit() {
     super.onInit();
-    _startMonitoring();
+    _checkConnection();
+    _timer = Timer.periodic(checkInterval, (_) => _checkConnection());
   }
 
-  void _startMonitoring() {
-    // Vérifier la connexion toutes les 30 secondes
-    Future.delayed(const Duration(seconds: 30), () {
-      _checkConnection();
-      _startMonitoring();
-    });
+  @override
+  void onClose() {
+    _timer?.cancel();
+    super.onClose();
   }
 
   Future<void> _checkConnection() async {
-    try {
-      // Tenter une requête simple pour vérifier la connexion
-      await FirebaseFirestore.instance.collection('_test').limit(1).get(const GetOptions(source: Source.server));
+    final online = await _probe();
 
-      if (!isConnected.value) {
-        print('🌐 [CONNECTIVITY] Connexion rétablie');
-        isConnected.value = true;
+    if (online && !isConnected.value) {
+      print('🌐 [CONNECTIVITY] Connexion rétablie');
+      isConnected.value = true;
 
-        // Déclencher la synchronisation automatique si on revient en ligne
-        if (_wasOffline) {
-          _wasOffline = false;
-          _triggerAutoSync();
-        }
+      if (_wasOffline) {
+        _wasOffline = false;
+        _triggerAutoSync();
       }
-    } catch (e) {
-      if (isConnected.value) {
-        print('📡 [CONNECTIVITY] Connexion perdue - Mode offline activé');
-        isConnected.value = false;
-        _wasOffline = true;
-      }
+    } else if (!online && isConnected.value) {
+      print('📡 [CONNECTIVITY] Connexion perdue - Mode offline activé');
+      isConnected.value = false;
+      _wasOffline = true;
     }
   }
+
+  /// Test de connexion sans aucune lecture Firestore
+  /// (voir connectivity_probe.dart pour l'implementation par plateforme).
+  Future<bool> _probe() => probeNetwork();
 
   void _triggerAutoSync() {
     print('🔄 [CONNECTIVITY] Déclenchement de la synchronisation automatique...');

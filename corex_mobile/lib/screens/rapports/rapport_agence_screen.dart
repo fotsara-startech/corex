@@ -40,7 +40,7 @@ class RapportAgenceController extends GetxController {
         await loadRapportAgence();
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les agences');
+      safeSnackbar('Erreur', 'Impossible de charger les agences');
       print('❌ [RAPPORT_AGENCE] Erreur: $e');
     }
   }
@@ -67,7 +67,7 @@ class RapportAgenceController extends GetxController {
         _loadEvolutionCA(agenceId),
       ]);
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger le rapport');
+      safeSnackbar('Erreur', 'Impossible de charger le rapport');
       print('❌ [RAPPORT_AGENCE] Erreur: $e');
     } finally {
       isLoading.value = false;
@@ -85,17 +85,11 @@ class RapportAgenceController extends GetxController {
 
   Future<void> _loadStatsColis(String agenceId) async {
     final colis = await _colisService.getColisByAgence(agenceId);
-    final colisPeriode = colis.where((c) =>
-      c.dateCollecte.isAfter(dateDebut.value) &&
-      c.dateCollecte.isBefore(dateFin.value)
-    ).toList();
+    final colisPeriode = colis.where((c) => c.dateCollecte.isAfter(dateDebut.value) && c.dateCollecte.isBefore(dateFin.value)).toList();
     nombreColis.value = colisPeriode.length;
 
     final livraisons = await _livraisonService.getLivraisonsByAgence(agenceId);
-    final livraisonsPeriode = livraisons.where((l) =>
-      l.dateCreation.isAfter(dateDebut.value) &&
-      l.dateCreation.isBefore(dateFin.value)
-    ).toList();
+    final livraisonsPeriode = livraisons.where((l) => l.dateCreation.isAfter(dateDebut.value) && l.dateCreation.isBefore(dateFin.value)).toList();
     nombreLivraisons.value = livraisonsPeriode.length;
   }
 
@@ -107,12 +101,11 @@ class RapportAgenceController extends GetxController {
 
     for (var commercial in commerciaux) {
       final colis = await _colisService.getColisByCommercial(commercial.id);
-      final colisPeriode = colis.where((c) =>
-        c.dateCollecte.isAfter(dateDebut.value) &&
-        c.dateCollecte.isBefore(dateFin.value)
-      ).toList();
+      final colisPeriode = colis.where((c) => c.dateCollecte.isAfter(dateDebut.value) && c.dateCollecte.isBefore(dateFin.value)).toList();
 
-      final ca = colisPeriode.fold(0.0, (sum, c) => sum + c.montantTarif);
+      // montantClient : le CA d'un commercial est ce que ses clients versent,
+      // pas montantTarif qui vaut la marge nette en mode agence de transport.
+      final ca = colisPeriode.fold(0.0, (sum, c) => sum + c.montantClient);
 
       stats.add({
         'nom': commercial.nomComplet,
@@ -128,21 +121,16 @@ class RapportAgenceController extends GetxController {
 
   Future<void> _loadStatsCoursiers(String agenceId) async {
     final users = await _userService.getUsersByAgence(agenceId);
-    final coursiers = users.where((u) => u.role == 'coursier').toList();
+    final coursiers = users.where((u) => u.role == 'coursier' || u.role == 'chef_coursier').toList();
 
     final stats = <Map<String, dynamic>>[];
 
     for (var coursier in coursiers) {
       final livraisons = await _livraisonService.getLivraisonsByCoursier(coursier.id);
-      final livraisonsPeriode = livraisons.where((l) =>
-        l.dateCreation.isAfter(dateDebut.value) &&
-        l.dateCreation.isBefore(dateFin.value)
-      ).toList();
+      final livraisonsPeriode = livraisons.where((l) => l.dateCreation.isAfter(dateDebut.value) && l.dateCreation.isBefore(dateFin.value)).toList();
 
       final livreesCount = livraisonsPeriode.where((l) => l.statut == 'livree').length;
-      final tauxReussite = livraisonsPeriode.isEmpty
-          ? 0.0
-          : (livreesCount / livraisonsPeriode.length * 100);
+      final tauxReussite = livraisonsPeriode.isEmpty ? 0.0 : (livreesCount / livraisonsPeriode.length * 100);
 
       stats.add({
         'nom': coursier.nomComplet,
@@ -172,9 +160,7 @@ class RapportAgenceController extends GetxController {
         pointFin,
       );
 
-      final ca = transactions
-          .where((t) => t.type == 'recette')
-          .fold(0.0, (sum, t) => sum + t.montant);
+      final ca = transactions.where((t) => t.type == 'recette').fold(0.0, (sum, t) => sum + t.montant);
 
       caData.add({'label': label, 'value': ca});
     }
@@ -348,19 +334,19 @@ class RapportAgenceScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Obx(() => DropdownButtonFormField<AgenceModel>(
-              value: controller.selectedAgence.value,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-              items: controller.agences.map((agence) {
-                return DropdownMenuItem(
-                  value: agence,
-                  child: Text(agence.nom),
-                );
-              }).toList(),
-              onChanged: (agence) => controller.selectAgence(agence),
-            )),
+                  value: controller.selectedAgence.value,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  items: controller.agences.map((agence) {
+                    return DropdownMenuItem(
+                      value: agence,
+                      child: Text(agence.nom),
+                    );
+                  }).toList(),
+                  onChanged: (agence) => controller.selectAgence(agence),
+                )),
           ],
         ),
       ),

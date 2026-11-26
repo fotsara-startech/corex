@@ -132,7 +132,7 @@ class _MesCoursesScreenState extends State<MesCoursesScreen> {
             onPressed: () {
               final montant = double.tryParse(montantController.text);
               if (montant == null || montant <= 0) {
-                Get.snackbar('Erreur', 'Montant invalide');
+                safeSnackbar('Erreur', 'Montant invalide');
                 return;
               }
               Get.back(result: {

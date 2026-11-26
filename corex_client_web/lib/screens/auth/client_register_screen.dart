@@ -36,7 +36,7 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
   Future<void> _handleRegister() async {
     if (_formKey.currentState!.validate()) {
       if (_passwordController.text != _confirmPasswordController.text) {
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Les mots de passe ne correspondent pas',
           snackPosition: SnackPosition.BOTTOM,

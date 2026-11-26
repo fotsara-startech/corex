@@ -40,7 +40,7 @@ class _ClientSelectorState extends State<ClientSelector> {
   Future<void> _searchByPhone() async {
     final phone = widget.telephoneController.text.trim();
     if (phone.isEmpty || phone.length < 9) {
-      Get.snackbar(
+      safeSnackbar(
         'Attention',
         'Veuillez entrer un numéro de téléphone valide',
         snackPosition: SnackPosition.BOTTOM,
@@ -54,7 +54,7 @@ class _ClientSelectorState extends State<ClientSelector> {
   Future<void> _searchByEmail() async {
     final email = widget.emailController?.text.trim() ?? '';
     if (email.isEmpty || !Validators.isValidEmail(email)) {
-      Get.snackbar(
+      safeSnackbar(
         'Attention',
         'Veuillez entrer une adresse email valide',
         snackPosition: SnackPosition.BOTTOM,
@@ -107,7 +107,7 @@ class _ClientSelectorState extends State<ClientSelector> {
 
           widget.onClientSelected(client);
 
-          Get.snackbar(
+          safeSnackbar(
             'Client trouvé',
             'Informations chargées: ${client.nom}${client.email != null ? ' (${client.email})' : ''}',
             snackPosition: SnackPosition.BOTTOM,
@@ -119,7 +119,7 @@ class _ClientSelectorState extends State<ClientSelector> {
             _saveClient = true;
           });
 
-          Get.snackbar(
+          safeSnackbar(
             'Nouveau client',
             'Aucun client trouvé. Remplissez les informations.',
             snackPosition: SnackPosition.BOTTOM,
@@ -130,7 +130,7 @@ class _ClientSelectorState extends State<ClientSelector> {
     } catch (e) {
       print('❌ [CLIENT_SELECTOR] Erreur recherche: $e');
       if (mounted) {
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Erreur lors de la recherche: ${e.toString()}',
           snackPosition: SnackPosition.BOTTOM,
@@ -204,7 +204,7 @@ class _ClientSelectorState extends State<ClientSelector> {
 
           widget.onClientSelected(client);
 
-          Get.snackbar(
+          safeSnackbar(
             'Client sélectionné',
             'Informations chargées: ${client.nom}',
             snackPosition: SnackPosition.BOTTOM,

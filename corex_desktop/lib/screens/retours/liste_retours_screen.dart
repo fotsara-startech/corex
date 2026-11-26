@@ -5,6 +5,7 @@ import 'package:corex_shared/controllers/user_controller.dart';
 import 'package:corex_shared/controllers/zone_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
 import 'package:intl/intl.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class ListeRetoursScreen extends StatefulWidget {
   const ListeRetoursScreen({Key? key}) : super(key: key);
@@ -80,10 +81,10 @@ class _ListeRetoursScreenState extends State<ListeRetoursScreen> {
   }
 
   Future<void> _showAttribuerDialog(ColisModel retour) async {
-    final coursiers = _userController.usersList.where((u) => u.role == 'coursier' && u.isActive).toList();
+    final coursiers = _userController.usersList.where((u) => (u.role == 'coursier' || u.role == 'chef_coursier') && u.isActive).toList();
 
     if (coursiers.isEmpty) {
-      Get.snackbar('Erreur', 'Aucun coursier actif disponible');
+      safeSnackbar('Erreur', 'Aucun coursier actif disponible');
       return;
     }
 
@@ -180,7 +181,7 @@ class _ListeRetoursScreenState extends State<ListeRetoursScreen> {
               if (selectedCoursierId != null) {
                 // Vérifier que la zone est définie
                 if (retour.zoneId == null && selectedZoneId == null) {
-                  Get.snackbar('Erreur', 'Veuillez sélectionner une zone de livraison');
+                  safeSnackbar('Erreur', 'Veuillez sélectionner une zone de livraison');
                   return;
                 }
 

@@ -54,7 +54,7 @@ class _DemandeCourseFormState extends State<DemandeCourseForm> {
     final user = _authController.currentUser.value;
     if (user == null || user.role != 'client') {
       Get.back();
-      Get.snackbar('Erreur', 'Accès non autorisé');
+      safeSnackbar('Erreur', 'Accès non autorisé');
       return;
     }
   }
@@ -115,7 +115,7 @@ class _DemandeCourseFormState extends State<DemandeCourseForm> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedDate == null || _selectedTime == null) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez sélectionner une date et une heure limite',
         snackPosition: SnackPosition.BOTTOM,
@@ -154,7 +154,7 @@ class _DemandeCourseFormState extends State<DemandeCourseForm> {
       await _demandeController.creerDemandeCourse(demande);
 
       Get.back();
-      Get.snackbar(
+      safeSnackbar(
         'Demande envoyée',
         'Votre demande de commissionnement a été envoyée avec succès. Vous recevrez une confirmation par email.',
         snackPosition: SnackPosition.BOTTOM,
@@ -163,7 +163,7 @@ class _DemandeCourseFormState extends State<DemandeCourseForm> {
         duration: const Duration(seconds: 4),
       );
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'envoyer la demande: $e',
         snackPosition: SnackPosition.BOTTOM,

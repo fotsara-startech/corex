@@ -3,6 +3,7 @@ import '../models/course_model.dart';
 import '../models/user_model.dart';
 import '../services/course_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class CourseController extends GetxController {
   late final CourseService _courseService;
@@ -39,7 +40,7 @@ class CourseController extends GetxController {
 
       print('📋 [COURSE_CONTROLLER] Chargement courses pour ${user.role} (ID: ${user.id})');
 
-      if (user.role == 'coursier') {
+      if (user.role == 'coursier' || user.role == 'chef_coursier') {
         coursesList.value = await _courseService.getCoursesByCoursier(user.id);
         print('✅ [COURSE_CONTROLLER] ${coursesList.length} courses chargées pour coursier ${user.id}');
       } else if (user.agenceId != null) {
@@ -48,7 +49,7 @@ class CourseController extends GetxController {
       }
     } catch (e) {
       print('❌ [COURSE_CONTROLLER] Erreur: $e');
-      Get.snackbar('Erreur', 'Impossible de charger les courses: $e');
+      safeSnackbar('Erreur', 'Impossible de charger les courses: $e');
     } finally {
       isLoading.value = false;
     }
@@ -107,7 +108,7 @@ class CourseController extends GetxController {
 
       await _courseService.createCourse(course);
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Course créée avec succès\nCommission COREX: ${course.commissionMontant.toStringAsFixed(0)} FCFA',
         snackPosition: SnackPosition.BOTTOM,
@@ -116,7 +117,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de créer la course: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -142,7 +143,7 @@ class CourseController extends GetxController {
 
       await _courseService.attribuerCourse(courseId, coursier.id, coursier.nomComplet);
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Course attribuée à ${coursier.nomComplet}',
         snackPosition: SnackPosition.BOTTOM,
@@ -150,7 +151,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'attribuer la course: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -168,7 +169,7 @@ class CourseController extends GetxController {
 
       await _courseService.demarrerCourse(courseId);
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Course démarrée',
         snackPosition: SnackPosition.BOTTOM,
@@ -176,7 +177,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de démarrer la course: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -197,7 +198,7 @@ class CourseController extends GetxController {
 
       await _courseService.terminerCourse(courseId, montantReel, justificatifs);
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Course terminée\nMontant: ${montantReel.toStringAsFixed(0)} FCFA',
         snackPosition: SnackPosition.BOTTOM,
@@ -205,7 +206,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de terminer la course: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -250,7 +251,7 @@ class CourseController extends GetxController {
 
       final montantCourse = course.montantReel ?? course.montantEstime;
       final commissionEnregistree = montantCommission ?? (montantCourse * 0.10);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Paiement enregistré\nMontant course: ${montantCourse.toStringAsFixed(0)} FCFA\nCommission COREX: ${commissionEnregistree.toStringAsFixed(0)} FCFA',
         snackPosition: SnackPosition.BOTTOM,
@@ -258,7 +259,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'enregistrer le paiement: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -276,7 +277,7 @@ class CourseController extends GetxController {
 
       await _courseService.annulerCourse(courseId, commentaire);
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Course annulée',
         snackPosition: SnackPosition.BOTTOM,
@@ -284,7 +285,7 @@ class CourseController extends GetxController {
 
       await loadCourses();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'annuler la course: $e',
         snackPosition: SnackPosition.BOTTOM,

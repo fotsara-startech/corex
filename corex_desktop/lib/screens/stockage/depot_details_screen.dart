@@ -9,6 +9,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../agent/nouvelle_collecte_screen.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class DepotDetailsScreen extends StatefulWidget {
   final DepotModel depot;
@@ -229,7 +230,7 @@ class _DepotDetailsScreenState extends State<DepotDetailsScreen> {
   Future<void> _exporterMouvementsPdf(StockageController controller) async {
     final mouvements = controller.mouvementsList;
     if (mouvements.isEmpty) {
-      Get.snackbar('Info', 'Aucun mouvement à exporter');
+      safeSnackbar('Info', 'Aucun mouvement à exporter');
       return;
     }
     final depot = controller.selectedDepot.value ?? widget.depot;
@@ -294,7 +295,7 @@ class _DepotDetailsScreenState extends State<DepotDetailsScreen> {
 
   void _showRetraitViaCollecteDialog(BuildContext context) {
     if (widget.client == null) {
-      Get.snackbar('Information', 'Informations client non disponibles', snackPosition: SnackPosition.BOTTOM);
+      safeSnackbar('Information', 'Informations client non disponibles', snackPosition: SnackPosition.BOTTOM);
       return;
     }
     final controller = Get.isRegistered<StockageController>() ? Get.find<StockageController>() : Get.put(StockageController(), permanent: true);
@@ -318,7 +319,7 @@ class _DepotDetailsScreenState extends State<DepotDetailsScreen> {
                 valeurDeclareePreRemplie: valeur > 0 ? valeur : null,
                 onCollecteCreee: (colisId) async {
                   final ok = await controller.createRetrait(currentDepot.id, currentDepot.clientId, produits, notes.isEmpty ? 'Retrait via collecte $colisId' : '$notes (collecte $colisId)');
-                  if (ok) Get.snackbar('Stock mis a jour', 'Mouvement de retrait cree', backgroundColor: const Color(0xFF4CAF50), colorText: Colors.white);
+                  if (ok) safeSnackbar('Stock mis a jour', 'Mouvement de retrait cree', backgroundColor: const Color(0xFF4CAF50), colorText: Colors.white);
                 },
               ));
         },
@@ -439,7 +440,7 @@ class _RetraitDialogState extends State<_RetraitDialog> {
       return ProduitMouvement(nom: e.key, quantite: e.value, unite: produit.unite);
     }).toList();
     if (produitsRetrait.isEmpty) {
-      Get.snackbar('Erreur', 'Saisissez au moins une quantite a retirer');
+      safeSnackbar('Erreur', 'Saisissez au moins une quantite a retirer');
       return;
     }
     final notes = _notesController.text.trim();
@@ -538,7 +539,7 @@ class _ModifierDepotDialogState extends State<_ModifierDepotDialog> {
 
   Future<void> _sauvegarder() async {
     if (_produits.any((p) => p.nom.trim().isEmpty)) {
-      Get.snackbar('Erreur', 'Tous les produits doivent avoir un nom');
+      safeSnackbar('Erreur', 'Tous les produits doivent avoir un nom');
       return;
     }
     setState(() => _isLoading = true);

@@ -7,6 +7,7 @@ import 'package:corex_shared/models/agence_model.dart';
 import 'package:corex_shared/models/transaction_model.dart';
 import 'package:corex_shared/services/agence_service.dart';
 import 'package:corex_shared/services/transaction_service.dart';
+import 'package:corex_shared/services/user_service.dart';
 import 'package:uuid/uuid.dart';
 import '../../theme/corex_theme.dart';
 import 'package:corex_shared/services/colis_service.dart';
@@ -14,6 +15,7 @@ import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:intl/intl.dart';
 import 'package:corex_shared/services/ticket_print_service.dart';
 import '../home/home_screen.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class ColisDetailsScreen extends StatefulWidget {
   final ColisModel colis;
@@ -28,12 +30,29 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
   final _isProcessing = false.obs;
   final _isPaye = false.obs;
   final _imprimerRecu = true.obs; // Option d'impression (activée par défaut)
+  final _commercialName = ''.obs;
 
   @override
   void initState() {
     super.initState();
     // Initialiser le statut de paiement avec la valeur actuelle du colis
     _isPaye.value = widget.colis.isPaye;
+    // Charger le nom du commercial
+    _loadCommercialName();
+  }
+
+  Future<void> _loadCommercialName() async {
+    if (widget.colis.commercialId.isNotEmpty) {
+      try {
+        final userService = Get.find<UserService>();
+        final user = await userService.getUserById(widget.colis.commercialId);
+        if (user != null) {
+          _commercialName.value = user.nomComplet;
+        }
+      } catch (e) {
+        print('❌ [COLIS_DETAILS] Erreur chargement commercial: $e');
+      }
+    }
   }
 
   @override
@@ -106,6 +125,12 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
               [
                 _buildInfoRow('Date de collecte', dateFormat.format(widget.colis.dateCollecte)),
                 if (widget.colis.dateEnregistrement != null) _buildInfoRow('Date d\'enregistrement', dateFormat.format(widget.colis.dateEnregistrement!)),
+                Obx(() {
+                  if (_commercialName.value.isNotEmpty) {
+                    return _buildInfoRow('Enregistré par', _commercialName.value);
+                  }
+                  return const SizedBox.shrink();
+                }),
               ],
             ),
             const SizedBox(height: 24),
@@ -573,7 +598,9 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
           id: const Uuid().v4(),
           agenceId: user.agenceId!,
           type: 'recette',
-          montant: widget.colis.fraisLivraison + widget.colis.commissionVente,
+          // margeCorex : en mode agence de transport, les frais d'expédition
+          // versés à l'agence ne sont pas une recette COREX.
+          montant: widget.colis.margeCorex,
           date: DateTime.now(),
           categorieRecette: 'expedition',
           description: 'Enregistrement colis $numeroSuivi - ${widget.colis.destinataireNom}',
@@ -617,7 +644,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
       } else {
         message = 'Colis enregistré avec succès\nNuméro de suivi: $numeroSuivi';
       }
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         message,
         backgroundColor: CorexTheme.primaryGreen,
@@ -625,7 +652,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
         duration: const Duration(seconds: 5),
       );
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'enregistrer le colis: $e',
         backgroundColor: Colors.red,
@@ -641,7 +668,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
       // Vérifier si l'impression est disponible
       final isAvailable = await TicketPrintService.isAvailable();
       if (!isAvailable) {
-        Get.snackbar(
+        safeSnackbar(
           'Impression non disponible',
           'L\'impression n\'est pas disponible sur cette plateforme',
           backgroundColor: Colors.orange,
@@ -674,7 +701,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
       print('✅ [TICKET] Dialogue d\'impression ouvert avec sélection d\'imprimante');
     } catch (e) {
       print('❌ [TICKET] Erreur impression avec sélection: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur d\'impression',
         'Impossible d\'ouvrir le dialogue d\'impression: $e',
         backgroundColor: Colors.red,
@@ -808,7 +835,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
       final colisService = Get.find<ColisService>();
       final authController = Get.find<AuthController>();
       final user = authController.currentUser.value!;
-      final bool isAgenceTransport = widget.colis.modeLivraison == 'agenceTransport';
+      final bool isAgenceTransport = widget.colis.isAgenceTransport;
       final nouveauTotal = isAgenceTransport ? fraisLivraison - fraisCollecte + commissionVente : fraisLivraison + fraisCollecte + commissionVente;
 
       await colisService.updateColis(widget.colis.id, {
@@ -830,8 +857,8 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
           });
         } else if (diff < 0) {
           // Montant diminué → ajustement en caisse (remboursement de la partie COREX)
-          final ancienCorex = widget.colis.fraisLivraison + widget.colis.commissionVente;
-          final nouveauCorex = fraisLivraison + commissionVente;
+          final ancienCorex = widget.colis.margeCorex;
+          final nouveauCorex = isAgenceTransport ? nouveauTotal : fraisLivraison + commissionVente;
           final diffCorex = nouveauCorex - ancienCorex;
           if (diffCorex < 0) {
             if (!Get.isRegistered<TransactionService>()) {
@@ -853,7 +880,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
         }
       }
 
-      Get.snackbar('Succès', 'Frais mis à jour avec succès', backgroundColor: CorexTheme.primaryGreen, colorText: Colors.white);
+      safeSnackbar('Succès', 'Frais mis à jour avec succès', backgroundColor: CorexTheme.primaryGreen, colorText: Colors.white);
 
       // Recharger le colis et rafraîchir l'écran
       if (Get.isRegistered<ColisController>()) {
@@ -867,7 +894,7 @@ class _ColisDetailsScreenState extends State<ColisDetailsScreen> {
         Get.back();
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de modifier les frais: $e', backgroundColor: Colors.red, colorText: Colors.white);
+      safeSnackbar('Erreur', 'Impossible de modifier les frais: $e', backgroundColor: Colors.red, colorText: Colors.white);
     } finally {
       _isProcessing.value = false;
     }

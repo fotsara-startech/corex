@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class PdgDashboardDemo extends StatelessWidget {
   const PdgDashboardDemo({Key? key}) : super(key: key);
@@ -71,7 +71,7 @@ class PdgDashboardDemo extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 16),
                 child: IconButton(
                   onPressed: () {
-                    Get.snackbar('Actualisation', 'Données mises à jour !');
+                    safeSnackbar('Actualisation', 'Données mises à jour !');
                   },
                   icon: const Icon(Icons.refresh, color: Colors.white),
                   tooltip: 'Actualiser',
@@ -402,7 +402,7 @@ class PdgDashboardDemo extends StatelessWidget {
           const SizedBox(height: 20),
           ElevatedButton.icon(
             onPressed: () {
-              Get.snackbar(
+              safeSnackbar(
                 'Information',
                 'Le tableau de bord PDG est opérationnel ! Ajoutez des données réelles pour voir les vrais KPIs.',
                 backgroundColor: const Color(0xFF6C5CE7),

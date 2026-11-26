@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // FONCTIONS HELPER
+    // =====================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userRole() {
+      return getUserData().get('role', '');
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && userRole() == role;
+    }
+
+    // Vrai si le role de l'utilisateur fait partie de la liste fournie.
+    function hasAnyRole(roles) {
+      return isSignedIn() && roles.hasAny([userRole()]);
+    }
+
+    // Tolerant comme le code client (voir UserModel.fromFirestore) :
+    // certains documents stockent isActive en string ('true'/'false') au
+    // lieu d'un booleen, et un champ absent est considere actif par defaut.
+    function isActive() {
+      return isSignedIn() && (
+        getUserData().get('isActive', true) == true ||
+        getUserData().get('isActive', true) == 'true'
+      );
+    }
+
+    // PDG et admin : super administrateurs, acces total
+    function isSuperAdmin() {
+      return isActive() && hasAnyRole(['admin', 'pdg']);
+    }
+
+    // Employe actif (tout sauf les comptes du portail client)
+    function isEmployee() {
+      return isSignedIn() && isActive() && userRole() != 'client';
+    }
+
+    // =====================================================================
+    // GROUPES DE ROLES - miroir de AppPermissions
+    // (corex_shared/lib/utils/app_permissions.dart)
+    // Toute modification ici doit etre repercutee dans AppPermissions.
+    // =====================================================================
+
+    // Administration : le PDG et l'admin ont tout ;
+    // le commercial a tout SAUF la gestion des utilisateurs
+    function canManageUsers() {
+      return isSuperAdmin();
+    }
+
+    function canManageParametrage() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire']);
+    }
+
+    function canManageClients() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire', 'agent']);
+    }
+
+    function canWriteColis() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire', 'agent']);
+    }
+
+    // Attribution / suivi des livraisons et des retours
+    function canManageLivraisons() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire', 'chef_coursier']);
+    }
+
+    function canManageCourses() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire', 'chef_coursier']);
+    }
+
+    function canManageStockage() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire', 'chef_coursier']);
+    }
+
+    function canManageDevis() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire']);
+    }
+
+    function canManageCaisse() {
+      return isActive() && hasAnyRole(['admin', 'pdg', 'commercial', 'gestionnaire']);
+    }
+
+    // =====================================================================
+    // COLLECTIONS
+    // =====================================================================
+
+    // Collection users
+    match /users/{userId} {
+      // Lecture : soi-meme, un admin, ou tout utilisateur actif
+      // (necessaire pour afficher les noms des commerciaux, agents,
+      // coursiers, etc. dans les ecrans de suivi, l'attribution de
+      // livraisons/courses, l'historique des transactions, les exports...)
+      // Le cas "soi-meme" est verifie en premier et ne depend pas de
+      // isActive() : ca garantit qu'un compte ne peut jamais se retrouver
+      // bloque a la lecture de son propre profil.
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId ||
+        hasAnyRole(['admin', 'pdg']) ||
+        isActive()
+      );
+
+      // Chaque utilisateur met a jour sa propre date de derniere connexion
+      // au moment du login (voir AuthService.signIn). On autorise donc la
+      // mise a jour du seul champ lastLogin sur son propre document : sans
+      // ca, aucun compte non-admin ne peut se connecter.
+      allow update: if canManageUsers() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin'])
+      );
+
+      // Creation / suppression / changement de role : PDG et admin uniquement
+      // (le commercial a tout SAUF ceci)
+      allow create, delete: if canManageUsers();
+    }
+
+    // Collection agences
+    match /agences/{agenceId} {
+      allow read: if isSignedIn() && isActive();
+      allow write: if canManageParametrage();
+    }
+
+    // Collection zones
+    match /zones/{zoneId} {
+      allow read: if isSignedIn() && isActive();
+      allow write: if canManageParametrage();
+    }
+
+    // Collection agencesTransport
+    match /agencesTransport/{agenceTransportId} {
+      allow read: if isSignedIn() && isActive();
+      allow write: if canManageParametrage();
+    }
+
+    // Collection clients (fichier client + contacts)
+    match /clients/{clientId} {
+      // Lecture : employes actifs (autocompletion a la collecte, suivi,
+      // livraisons, export du fichier client)
+      allow read: if isEmployee();
+
+      // Ecriture : roles qui creent ou modifient des clients
+      // (le chef coursier consulte uniquement)
+      allow create, update: if canManageClients();
+      allow delete: if canManageUsers();
+    }
+
+    // Collection colis
+    match /colis/{colisId} {
+      allow read: if isSignedIn() && isActive();
+
+      allow create: if canWriteColis();
+
+      // Mise a jour : operations, supervision livraisons/retours,
+      // et les coursiers pour le statut de leurs livraisons
+      allow update: if canWriteColis() ||
+        canManageLivraisons() ||
+        (isActive() && hasAnyRole(['coursier', 'chef_coursier']));
+
+      allow delete: if canManageUsers();
+    }
+
+    // Collection livraisons
+    match /livraisons/{livraisonId} {
+      allow read: if isSignedIn() && isActive();
+
+      // Creation / attribution : super admin, gestionnaire, commercial, chef coursier
+      allow create: if canManageLivraisons();
+
+      // Mise a jour : le coursier sur ses propres livraisons, sinon supervision
+      allow update: if canManageLivraisons() || (
+        isActive() &&
+        hasAnyRole(['coursier', 'chef_coursier']) &&
+        resource.data.coursierId == request.auth.uid
+      );
+
+      allow delete: if canManageUsers();
+    }
+
+    // Collection courses (service de courses)
+    match /courses/{courseId} {
+      allow read: if isSignedIn() && isActive();
+
+      allow create: if canManageCourses();
+
+      // Mise a jour : le coursier sur ses propres courses, sinon supervision
+      allow update: if canManageCourses() || (
+        isActive() &&
+        hasAnyRole(['coursier', 'chef_coursier']) &&
+        resource.data.coursierId == request.auth.uid
+      );
+
+      allow delete: if canManageUsers();
+    }
+
+    // Collection transactions (caisse)
+    match /transactions/{transactionId} {
+      // Lecture : utilisateurs de la meme agence ou admin
+      allow read: if isSignedIn() && isActive() && (
+        resource.data.agenceId == getUserData().get('agenceId', '') ||
+        isSuperAdmin()
+      );
+
+      allow create: if canManageCaisse() && (
+        isSuperAdmin() ||
+        request.resource.data.agenceId == getUserData().get('agenceId', '')
+      );
+
+      allow update: if canManageCaisse() && (
+        isSuperAdmin() ||
+        resource.data.agenceId == getUserData().get('agenceId', '')
+      );
+
+      allow delete: if canManageUsers();
+    }
+
+    // Collection devis / factures de services
+    match /devis/{devisId} {
+      allow read: if isSignedIn() && isActive();
+      allow create, update: if canManageDevis();
+      allow delete: if canManageUsers();
+    }
+
+    // Stockage : depots, mouvements de stock, factures de stockage
+    match /depots/{depotId} {
+      allow read: if isSignedIn() && isActive();
+      allow create, update: if canManageStockage();
+      allow delete: if canManageUsers();
+    }
+
+    match /mouvements_stock/{mouvementId} {
+      allow read: if isSignedIn() && isActive();
+      allow create, update: if canManageStockage();
+      allow delete: if canManageUsers();
+    }
+
+    match /factures_stockage/{factureId} {
+      allow read: if isSignedIn() && isActive();
+      allow create, update: if canManageStockage();
+      allow delete: if canManageUsers();
+    }
+
+    // Demandes venant du portail client
+    match /demandes_colis/{demandeId} {
+      // Lecture : employes actifs, ou le client qui a cree la demande
+      allow read: if isEmployee() || (
+        isSignedIn() && resource.data.get('clientId', '') == request.auth.uid
+      );
+
+      // Creation : tout compte authentifie actif (y compris les clients)
+      allow create: if isSignedIn() && isActive();
+
+      // Traitement de la demande : administration / operations
+      allow update: if canManageClients();
+      allow delete: if canManageUsers();
+    }
+
+    match /demandes_courses/{demandeId} {
+      allow read: if isEmployee() || (
+        isSignedIn() && resource.data.get('clientId', '') == request.auth.uid
+      );
+
+      allow create: if isSignedIn() && isActive();
+      allow update: if canManageCourses() || canManageClients();
+      allow delete: if canManageUsers();
+    }
+
+    // Collection counters (auto-increment des numeros de suivi)
+    match /counters/{counterId} {
+      allow read: if isSignedIn() && isActive();
+      allow write: if isSignedIn() && isActive();
+    }
+
+    // Agregats pre-calcules du tableau de bord (StatsService).
+    //
+    // Ecriture ouverte a tout employe actif : ce ne sont pas des donnees
+    // saisies mais des compteurs incrementes automatiquement en marge des
+    // operations metier (encaissement, collecte). Un employe qui a le droit
+    // de creer l'operation doit pouvoir mettre a jour le compteur
+    // correspondant, sinon l'operation echouerait a moitie.
+    //
+    // Lecture reservee aux profils qui consultent les tableaux de bord : ces
+    // documents agregent du chiffre d'affaires.
+    match /stats_journalieres/{statId} {
+      allow read: if canManageCaisse();
+      allow write: if isEmployee();
+    }
+
+    match /stats_mensuelles/{statId} {
+      allow read: if canManageCaisse();
+      allow write: if isEmployee();
+    }
+
+    // Repere de couverture des agregats : dit a partir de quelle date ils
+    // sont fiables. Ecrit uniquement par un recalcul complet.
+    match /stats_meta/{docId} {
+      allow read: if isEmployee();
+      allow write: if isSuperAdmin();
+    }
+
+    // Collection technique utilisee par le test de connectivite Firestore
+    match /_test/{docId} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}

@@ -4,9 +4,10 @@ import 'package:get_storage/get_storage.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import '../utils/safe_snackbar.dart';
 
 class AuthController extends GetxController {
-  final AuthService _authService = Get.find<AuthService>();
+  late final AuthService _authService;
   final GetStorage _storage = GetStorage();
 
   final Rx<UserModel?> currentUser = Rx<UserModel?>(null);
@@ -20,6 +21,15 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    // Initialiser AuthService de manière sécurisée (au cas où l'ordre
+    // d'enregistrement des services au démarrage ne soit pas garanti)
+    if (!Get.isRegistered<AuthService>()) {
+      print('⚠️ [AUTH] AuthService non trouvé, initialisation...');
+      Get.put(AuthService(), permanent: true);
+    }
+    _authService = Get.find<AuthService>();
+
     // Vérifier la session dès que le controller est prêt
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkStoredSession();
@@ -193,10 +203,9 @@ class AuthController extends GetxController {
           print('⚠️ [AUTH] Utilisateur désactivé, déconnexion...');
           await signOut();
           Get.offAllNamed('/login');
-          Get.snackbar(
+          safeSnackbar(
             'Session expirée',
             'Votre compte a été désactivé. Veuillez contacter l\'administrateur.',
-            snackPosition: SnackPosition.BOTTOM,
           );
         } else if (freshUser != user) {
           // Mettre à jour les données si elles ont changé
@@ -251,22 +260,12 @@ class AuthController extends GetxController {
     } catch (e) {
       print('❌ [AUTH] Erreur de connexion: $e');
 
-      // Vérifier si GetX est prêt avant d'afficher le SnackBar
-      try {
-        if (Get.context != null) {
-          Get.snackbar(
-            'Erreur de connexion',
-            e.toString(),
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red,
-            colorText: Colors.white,
-          );
-        } else {
-          print('⚠️ [AUTH] Contexte GetX non disponible pour afficher l\'erreur');
-        }
-      } catch (snackError) {
-        print('⚠️ [AUTH] Erreur affichage SnackBar: $snackError');
-      }
+      safeSnackbar(
+        'Erreur de connexion',
+        e.toString(),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
 
       return false;
     } finally {
@@ -305,21 +304,6 @@ class AuthController extends GetxController {
       Get.offAllNamed('/login');
 
       print('✅ [AUTH] Déconnexion réussie');
-
-      // Vérifier si GetX est prêt avant d'afficher le SnackBar
-      try {
-        if (Get.context != null) {
-          Get.snackbar(
-            'Déconnexion',
-            'Vous avez été déconnecté avec succès',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green,
-            colorText: Colors.white,
-          );
-        }
-      } catch (snackError) {
-        print('⚠️ [AUTH] Erreur affichage SnackBar déconnexion: $snackError');
-      }
     } catch (e) {
       print('❌ [AUTH] Erreur lors de la déconnexion: $e');
       // Forcer le nettoyage même en cas d'erreur
@@ -341,5 +325,6 @@ class AuthController extends GetxController {
   bool get isGestionnaire => currentUser.value?.role == 'gestionnaire';
   bool get isCommercial => currentUser.value?.role == 'commercial';
   bool get isCoursier => currentUser.value?.role == 'coursier';
+  bool get isChefCoursier => currentUser.value?.role == 'chef_coursier';
   bool get isAgent => currentUser.value?.role == 'agent';
 }

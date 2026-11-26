@@ -66,7 +66,7 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
 
         print('✅ [CLIENT REGISTER] Inscription réussie pour ${user.nomComplet}');
 
-        Get.snackbar(
+        safeSnackbar(
           'Inscription réussie',
           'Bienvenue ${user.prenom} ! Votre compte client a été créé avec succès.',
           snackPosition: SnackPosition.BOTTOM,
@@ -79,7 +79,7 @@ class _ClientRegisterScreenState extends State<ClientRegisterScreen> {
         Get.offAllNamed('/login');
       } catch (e) {
         print('❌ [CLIENT REGISTER] Erreur inscription: $e');
-        Get.snackbar(
+        safeSnackbar(
           'Erreur d\'inscription',
           e.toString(),
           snackPosition: SnackPosition.BOTTOM,

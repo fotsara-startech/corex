@@ -225,10 +225,12 @@ class _UserFormDialogState extends State<UserFormDialog> {
                     prefixIcon: Icon(Icons.badge),
                   ),
                   items: const [
+                    DropdownMenuItem(value: 'pdg', child: Text('PDG (super administrateur)')),
                     DropdownMenuItem(value: 'admin', child: Text('Administrateur')),
                     DropdownMenuItem(value: 'gestionnaire', child: Text('Gestionnaire')),
                     DropdownMenuItem(value: 'commercial', child: Text('Commercial')),
                     DropdownMenuItem(value: 'coursier', child: Text('Coursier')),
+                    DropdownMenuItem(value: 'chef_coursier', child: Text('Chef coursier')),
                     DropdownMenuItem(value: 'agent', child: Text('Agent')),
                   ],
                   onChanged: (value) {

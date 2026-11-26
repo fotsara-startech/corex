@@ -27,7 +27,7 @@ class _MesDemandesScreenState extends State<MesDemandesScreen> with SingleTicker
       _authController = Get.find<AuthController>();
     } catch (e) {
       Get.back();
-      Get.snackbar('Erreur', 'Accès non autorisé');
+      safeSnackbar('Erreur', 'Accès non autorisé');
       return;
     }
 
@@ -35,7 +35,7 @@ class _MesDemandesScreenState extends State<MesDemandesScreen> with SingleTicker
     final user = _authController.currentUser.value;
     if (user == null || user.role != 'client') {
       Get.back();
-      Get.snackbar('Erreur', 'Accès non autorisé');
+      safeSnackbar('Erreur', 'Accès non autorisé');
       return;
     }
 
@@ -79,7 +79,7 @@ class _MesDemandesScreenState extends State<MesDemandesScreen> with SingleTicker
       _demandesColis.refresh();
     } catch (e) {
       print('❌ [MES_DEMANDES] Erreur chargement: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger vos demandes: $e',
         snackPosition: SnackPosition.BOTTOM,

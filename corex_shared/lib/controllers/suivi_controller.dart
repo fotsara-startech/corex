@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../models/colis_model.dart';
 import '../services/colis_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class SuiviController extends GetxController {
   ColisService? _colisService;
@@ -70,7 +71,7 @@ class SuiviController extends GetxController {
       final user = authController.currentUser.value;
 
       if (user == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return;
       }
 
@@ -105,7 +106,7 @@ class SuiviController extends GetxController {
       colisList.value = colis;
       applyFilters();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les colis: $e');
+      safeSnackbar('Erreur', 'Impossible de charger les colis: $e');
     } finally {
       isLoading.value = false;
     }
@@ -119,12 +120,12 @@ class SuiviController extends GetxController {
 
       if (colis != null) {
         selectedColis.value = colis;
-        Get.snackbar('Succès', 'Colis trouvé: ${colis.numeroSuivi}');
+        safeSnackbar('Succès', 'Colis trouvé: ${colis.numeroSuivi}');
       } else {
-        Get.snackbar('Non trouvé', 'Aucun colis avec ce numéro de suivi');
+        safeSnackbar('Non trouvé', 'Aucun colis avec ce numéro de suivi');
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la recherche: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la recherche: $e');
     } finally {
       isLoading.value = false;
     }
@@ -202,32 +203,32 @@ class SuiviController extends GetxController {
       final user = authController.currentUser.value;
 
       if (user == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return;
       }
 
       // Valider le workflow des statuts
       final colis = colisList.firstWhereOrNull((c) => c.id == colisId) ?? selectedColis.value;
       if (colis == null) {
-        Get.snackbar('Erreur', 'Colis non trouvé');
+        safeSnackbar('Erreur', 'Colis non trouvé');
         return;
       }
 
       if (!_isValidStatutTransition(colis.statut, newStatut)) {
-        Get.snackbar('Erreur', 'Transition de statut invalide');
+        safeSnackbar('Erreur', 'Transition de statut invalide');
         return;
       }
 
       await colisService.updateStatut(colisId, newStatut, user.id, commentaire);
 
-      Get.snackbar('Succès', 'Statut mis à jour avec succès');
+      safeSnackbar('Succès', 'Statut mis à jour avec succès');
       await loadColis();
 
       // Mettre à jour le colis sélectionné avec les nouvelles données
       final updated = colisList.firstWhereOrNull((c) => c.id == colisId);
       if (updated != null) selectedColis.value = updated;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de mettre à jour le statut: $e');
+      safeSnackbar('Erreur', 'Impossible de mettre à jour le statut: $e');
     } finally {
       isLoading.value = false;
     }
@@ -305,12 +306,12 @@ class SuiviController extends GetxController {
       final user = authController.currentUser.value;
 
       if (user == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return;
       }
 
       if (colis.isPaye) {
-        Get.snackbar('Information', 'Ce colis est déjà payé');
+        safeSnackbar('Information', 'Ce colis est déjà payé');
         return;
       }
 
@@ -325,6 +326,7 @@ class SuiviController extends GetxController {
         fraisCollecte: colis.fraisCollecte,
         estPaiementPartiel: montantOverride != null,
         modeLivraison: colis.modeLivraison,
+        margeCorex: colis.margeCorex,
       );
 
       // Remettre montantDejaPaye à 0 après paiement complet
@@ -332,7 +334,7 @@ class SuiviController extends GetxController {
         await colisService.updateColis(colis.id, {'montantDejaPaye': 0});
       }
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Paiement enregistré!\nMontant: ${montantAPayer.toStringAsFixed(0)} FCFA',
         duration: const Duration(seconds: 3),
@@ -343,7 +345,7 @@ class SuiviController extends GetxController {
       if (updated != null) selectedColis.value = updated;
     } catch (e) {
       print('❌ [SUIVI_CONTROLLER] Erreur paiement colis: $e');
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer le paiement: $e');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer le paiement: $e');
     } finally {
       isLoading.value = false;
     }

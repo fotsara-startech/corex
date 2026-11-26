@@ -4,6 +4,7 @@ import 'package:corex_shared/controllers/stockage_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/client_model.dart';
 import 'package:corex_shared/models/depot_model.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class CreateDepotScreen extends StatefulWidget {
   final ClientModel client;
@@ -56,7 +57,7 @@ class _CreateDepotScreenState extends State<CreateDepotScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_produits.isEmpty) {
-      Get.snackbar('Erreur', 'Ajoutez au moins un produit');
+      safeSnackbar('Erreur', 'Ajoutez au moins un produit');
       return;
     }
 
@@ -66,7 +67,7 @@ class _CreateDepotScreenState extends State<CreateDepotScreen> {
     final user = authController.currentUser.value;
 
     if (user == null || user.agenceId == null) {
-      Get.snackbar('Erreur', 'Utilisateur non connecté');
+      safeSnackbar('Erreur', 'Utilisateur non connecté');
       setState(() => _isLoading = false);
       return;
     }

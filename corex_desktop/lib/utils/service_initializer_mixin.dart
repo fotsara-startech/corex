@@ -207,7 +207,7 @@ mixin ServiceInitializerMixin<T extends StatefulWidget> on State<T> {
   /// Affiche un message d'erreur si l'initialisation échoue
   void showInitializationError(String message) {
     if (mounted) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur d\'initialisation',
         message,
         snackPosition: SnackPosition.BOTTOM,

@@ -5,6 +5,7 @@ import '../models/colis_model.dart';
 import '../models/transaction_model.dart';
 import '../repositories/local_colis_repository.dart';
 import 'firebase_service.dart';
+import 'stats_service.dart';
 import 'transaction_service.dart';
 import 'notification_service.dart';
 
@@ -81,6 +82,15 @@ class ColisService extends GetxService {
         },
       );
       print('✅ [COLIS_SERVICE] Colis enregistré dans Firestore');
+
+      // Agrégats du tableau de bord. Uniquement sur le chemin en ligne :
+      // un colis créé hors ligne sera compté lors de sa synchronisation,
+      // sans quoi il le serait deux fois.
+      await StatsService.instance.enregistrerColisCollecte(
+        agenceId: colis.agenceCorexId,
+        date: colis.dateCollecte,
+        isRetour: colis.isRetour,
+      );
     } catch (e) {
       print('⚠️ [COLIS_SERVICE] Échec Firestore (mode offline): $e');
 
@@ -274,37 +284,6 @@ class ColisService extends GetxService {
     return FirebaseService.colis.where('commercialId', isEqualTo: commercialId).snapshots().map((snapshot) => snapshot.docs.map((doc) => ColisModel.fromFirestore(doc)).toList());
   }
 
-  /// Crée automatiquement une transaction lors du paiement d'un colis
-  Future<void> createTransactionForColis(ColisModel colis, String userId) async {
-    if (!colis.isPaye || colis.datePaiement == null) {
-      return; // Pas de paiement, pas de transaction
-    }
-
-    try {
-      final transaction = TransactionModel(
-        id: const Uuid().v4(),
-        agenceId: colis.agenceCorexId,
-        type: 'recette',
-        montant: colis.montantTarif,
-        date: colis.datePaiement!,
-        categorieRecette: 'expedition',
-        description: 'Paiement colis ${colis.numeroSuivi}',
-        reference: colis.numeroSuivi,
-        userId: userId,
-      );
-
-      // Utiliser le service directement pour ne pas afficher de snackbar
-      if (Get.isRegistered<TransactionService>()) {
-        final transactionService = Get.find<TransactionService>();
-        await transactionService.createTransaction(transaction);
-        print('💰 [COLIS_SERVICE] Transaction créée pour le colis ${colis.numeroSuivi}');
-      }
-    } catch (e) {
-      print('⚠️ [COLIS_SERVICE] Erreur création transaction: $e');
-      // Ne pas bloquer la création du colis si la transaction échoue
-    }
-  }
-
   /// Récupère les colis par période pour le dashboard PDG
   Future<List<ColisModel>> getColisByPeriod(DateTime debut, DateTime fin) async {
     try {
@@ -331,6 +310,29 @@ class ColisService extends GetxService {
     }
   }
 
+  /// Récupère les colis PAYÉS sur une période, bornés par [datePaiement].
+  ///
+  /// C'est l'axe de date qu'utilise `calculerMargeBrute` : un colis collecté
+  /// en janvier mais payé en mars compte dans la marge de mars. Interroger
+  /// sur `dateCollecte` donnerait donc un chiffre faux.
+  ///
+  /// Les colis non payés portent `datePaiement: null` et sont naturellement
+  /// exclus d'un filtre d'inégalité Firestore, ce qui est le comportement
+  /// voulu : ils ne contribuent pas à la marge.
+  Future<List<ColisModel>> getColisPayesByPeriode(DateTime debut, DateTime fin) async {
+    try {
+      final snapshot = await FirebaseService.colis
+          .where('datePaiement', isGreaterThanOrEqualTo: Timestamp.fromDate(debut))
+          .where('datePaiement', isLessThanOrEqualTo: Timestamp.fromDate(fin))
+          .orderBy('datePaiement', descending: true)
+          .get();
+      return snapshot.docs.map((doc) => ColisModel.fromFirestore(doc)).toList();
+    } catch (e) {
+      print('⚠️ [COLIS_SERVICE] Erreur récupération colis payés par période: $e');
+      return [];
+    }
+  }
+
   /// Paye un colis et crée automatiquement une transaction dans la caisse
   Future<void> payerColis({
     required String colisId,
@@ -341,6 +343,11 @@ class ColisService extends GetxService {
     double fraisCollecte = 0,
     bool estPaiementPartiel = false,
     String modeLivraison = '',
+    /// Marge COREX portée par le colis (`ColisModel.margeCorex`), pour
+    /// l'agrégat du tableau de bord. Passez-la depuis l'appelant, qui
+    /// dispose du modèle : la recalculer ici à partir des seuls montants
+    /// reçus la ferait diverger du calcul de référence.
+    double? margeCorex,
   }) async {
     try {
       print('💰 [COLIS_SERVICE] Paiement du colis $numeroSuivi');
@@ -386,6 +393,16 @@ class ColisService extends GetxService {
 
       await transactionService.createTransaction(transaction);
       print('✅ [COLIS_SERVICE] Transaction créée dans la caisse (montant COREX: $montantCorex FCFA)');
+
+      // Agrégat de marge, daté du paiement (même axe que marge_calculator).
+      // La recette, elle, a déjà été comptée par createTransaction.
+      if (margeCorex != null && !estPaiementPartiel) {
+        await StatsService.instance.enregistrerMargeColis(
+          agenceId: agenceId,
+          date: now,
+          marge: margeCorex,
+        );
+      }
     } catch (e) {
       print('❌ [COLIS_SERVICE] Erreur lors du paiement du colis: $e');
       rethrow;

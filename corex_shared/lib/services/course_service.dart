@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/course_model.dart';
 import '../models/transaction_model.dart';
 import 'firebase_service.dart';
+import 'stats_service.dart';
 
 class CourseService {
   final FirebaseFirestore _firestore = FirebaseService.firestore;
@@ -51,6 +52,28 @@ class CourseService {
       return snapshot.docs.map((doc) => CourseModel.fromFirestore(doc)).toList();
     } catch (e) {
       print('❌ [COURSE_SERVICE] Erreur récupération courses coursier: $e');
+      return [];
+    }
+  }
+
+  /// Récupère les courses PAYÉES sur une période, toutes agences confondues,
+  /// bornées par [datePaiement].
+  ///
+  /// Une seule requête, la ou le tableau de bord PDG bouclait auparavant sur
+  /// chaque agence. C'est aussi l'axe de date attendu par
+  /// `calculerMargeBrute` : la commission COREX compte au moment du paiement.
+  Future<List<CourseModel>> getCoursesPayeesByPeriode(DateTime debut, DateTime fin) async {
+    try {
+      final snapshot = await _firestore
+          .collection('courses')
+          .where('datePaiement', isGreaterThanOrEqualTo: Timestamp.fromDate(debut))
+          .where('datePaiement', isLessThanOrEqualTo: Timestamp.fromDate(fin))
+          .orderBy('datePaiement', descending: true)
+          .get();
+
+      return snapshot.docs.map((doc) => CourseModel.fromFirestore(doc)).toList();
+    } catch (e) {
+      print('❌ [COURSE_SERVICE] Erreur récupération courses payées par période: $e');
       return [];
     }
   }
@@ -163,6 +186,21 @@ class CourseService {
 
       await _firestore.collection('transactions').add(transaction.toFirestore());
       print('✅ [COURSE_SERVICE] Commission COREX créée pour course: ${course.id} (${commissionCorex.toStringAsFixed(0)} FCFA)');
+
+      // Cette méthode écrit la transaction en direct, sans passer par
+      // TransactionService : les agrégats doivent donc être alimentés ici.
+      // La commission est à la fois une recette et de la marge COREX.
+      await StatsService.instance.enregistrerRecette(
+        agenceId: course.agenceId,
+        date: transaction.date,
+        montant: commissionCorex,
+        categorieRecette: 'commission_courses',
+      );
+      await StatsService.instance.enregistrerMargeCourse(
+        agenceId: course.agenceId,
+        date: transaction.date,
+        commission: commissionCorex,
+      );
     } catch (e) {
       print('❌ [COURSE_SERVICE] Erreur création transaction: $e');
       rethrow;

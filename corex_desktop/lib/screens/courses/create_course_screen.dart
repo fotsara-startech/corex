@@ -45,7 +45,7 @@ class _CreateCourseScreenState extends State<CreateCourseScreen> {
   Future<void> _createCourse() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedClient == null) {
-      Get.snackbar('Erreur', 'Veuillez sélectionner un client');
+      safeSnackbar('Erreur', 'Veuillez sélectionner un client');
       return;
     }
 

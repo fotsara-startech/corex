@@ -4,6 +4,7 @@ import 'package:corex_shared/controllers/transaction_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/transaction_model.dart';
 import 'package:uuid/uuid.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class DepenseFormScreen extends StatefulWidget {
   const DepenseFormScreen({Key? key}) : super(key: key);
@@ -48,7 +49,7 @@ class _DepenseFormScreenState extends State<DepenseFormScreen> {
       final user = authController.currentUser.value;
 
       if (user == null || user.agenceId == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté ou agence non définie');
+        safeSnackbar('Erreur', 'Utilisateur non connecté ou agence non définie');
         return;
       }
 
@@ -66,7 +67,7 @@ class _DepenseFormScreenState extends State<DepenseFormScreen> {
       await transactionController.createTransaction(transaction);
 
       // Afficher le nouveau solde
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Dépense enregistrée avec succès\nNouveau solde: ${transactionController.soldeActuel.value.toStringAsFixed(0)} FCFA',
         backgroundColor: Colors.green,
@@ -76,7 +77,7 @@ class _DepenseFormScreenState extends State<DepenseFormScreen> {
 
       Get.back();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer la dépense: $e');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer la dépense: $e');
     } finally {
       setState(() => _isSubmitting = false);
     }

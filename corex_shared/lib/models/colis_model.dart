@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../constants/app_constants.dart';
+
 class HistoriqueStatut {
   final String statut;
   final DateTime date;
@@ -68,15 +70,35 @@ class ColisModel {
   final double? poids;
   final String? dimensions;
   final double? valeurDeclaree;
-  final double montantTarif; // Total = fraisLivraison + fraisCollecte + commissionVente
+  /// Total de référence du colis, calculé à l'enregistrement selon le mode :
+  /// - agenceTransport : fraisLivraison - fraisCollecte + commissionVente (= marge COREX)
+  /// - autres modes    : fraisLivraison + fraisCollecte + commissionVente (= dû du client)
+  /// Ne jamais l'interpréter sans passer par [montantClient] / [margeCorex].
+  final double montantTarif;
   final double fraisLivraison; // Ce que Corex encaisse pour le service de livraison
-  final double fraisCollecte; // Montant collecté pour le compte du vendeur (à reverser)
+  /// Double sens selon [modeLivraison] :
+  /// - agenceTransport : frais d'expédition payés À l'agence (une dépense, à déduire)
+  /// - autres modes    : montant collecté POUR le vendeur (à reverser, à additionner)
+  final double fraisCollecte;
   final double commissionVente; // Commission optionnelle payée à Corex comme intermédiaire
   final double montantDejaPaye; // Montant déjà encaissé (en cas de paiement partiel)
   final bool isPaye;
 
   /// Montant restant à payer (0 si entièrement payé)
   double get resteAPayer => isPaye ? 0 : (montantTarif - montantDejaPaye).clamp(0, double.infinity);
+
+  /// Vrai si le colis est expédié via une agence de transport tierce, mode dans
+  /// lequel [fraisCollecte] est une dépense COREX et non de l'argent du vendeur.
+  bool get isAgenceTransport => modeLivraison == AppConstants.modeAgenceTransport;
+
+  /// Ce que le client verse réellement à COREX (chiffre d'affaires encaissé).
+  /// En mode agence de transport les frais d'expédition sont une dépense COREX,
+  /// pas un supplément facturé au client : le client ne paie que la livraison.
+  double get montantClient => isAgenceTransport ? fraisLivraison : montantTarif;
+
+  /// Ce que COREX gagne réellement sur le colis, une fois reversé l'argent qui
+  /// ne lui appartient pas (vendeur) ou déduit ce qu'il paie à l'agence.
+  double get margeCorex => isAgenceTransport ? montantTarif : fraisLivraison + commissionVente;
   final DateTime? datePaiement;
   final String modeLivraison;
   final String? zoneId;

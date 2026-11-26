@@ -5,6 +5,7 @@ import '../models/user_model.dart';
 import '../services/livraison_service.dart';
 import '../services/colis_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class LivraisonController extends GetxController {
   final LivraisonService _livraisonService = Get.find<LivraisonService>();
@@ -35,7 +36,7 @@ class LivraisonController extends GetxController {
 
       print('📋 [LIVRAISON_CONTROLLER] Chargement livraisons pour ${user.role} (ID: ${user.id})');
 
-      if (user.role == 'coursier') {
+      if (user.role == 'coursier' || user.role == 'chef_coursier') {
         livraisonsList.value = await _livraisonService.getLivraisonsByCoursier(user.id);
         print('✅ [LIVRAISON_CONTROLLER] ${livraisonsList.length} livraisons chargées pour coursier ${user.id}');
       } else if (user.agenceId != null) {
@@ -44,7 +45,7 @@ class LivraisonController extends GetxController {
       }
     } catch (e) {
       print('❌ [LIVRAISON_CONTROLLER] Erreur: $e');
-      Get.snackbar('Erreur', 'Impossible de charger les livraisons: $e');
+      safeSnackbar('Erreur', 'Impossible de charger les livraisons: $e');
     } finally {
       isLoading.value = false;
     }
@@ -121,19 +122,16 @@ class LivraisonController extends GetxController {
         'coursierId': coursier.id,
       });
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         '$messageType attribuée à ${coursier.nomComplet}${paiementALaLivraison ? "\nPaiement à collecter: ${montantACollecte?.toStringAsFixed(0)} FCFA" : ""}',
-        snackPosition: SnackPosition.BOTTOM,
-        duration: const Duration(seconds: 3),
       );
 
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'attribuer la livraison: $e',
-        snackPosition: SnackPosition.BOTTOM,
       );
       rethrow;
     }
@@ -142,20 +140,20 @@ class LivraisonController extends GetxController {
   Future<void> createLivraison(LivraisonModel livraison) async {
     try {
       await _livraisonService.createLivraison(livraison);
-      Get.snackbar('Succès', 'Livraison créée et attribuée');
+      safeSnackbar('Succès', 'Livraison créée et attribuée');
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de créer la livraison');
+      safeSnackbar('Erreur', 'Impossible de créer la livraison');
     }
   }
 
   Future<void> updateLivraison(String livraisonId, Map<String, dynamic> data) async {
     try {
       await _livraisonService.updateLivraison(livraisonId, data);
-      Get.snackbar('Succès', 'Livraison mise à jour');
+      safeSnackbar('Succès', 'Livraison mise à jour');
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de mettre à jour la livraison');
+      safeSnackbar('Erreur', 'Impossible de mettre à jour la livraison');
     }
   }
 
@@ -187,7 +185,7 @@ class LivraisonController extends GetxController {
         'heureDepart': DateTime.now(),
       });
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Tournée démarrée',
         snackPosition: SnackPosition.BOTTOM,
@@ -195,7 +193,7 @@ class LivraisonController extends GetxController {
 
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de démarrer la tournée: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -247,22 +245,11 @@ class LivraisonController extends GetxController {
         'Colis livré avec succès',
       );
 
-      // Créer une transaction pour la commission COREX
-      final livraison = await _livraisonService.getLivraisonById(livraisonId);
-      if (livraison != null) {
-        final colis = await _colisService.getColisById(colisId);
-        if (colis != null) {
-          // Créer la transaction de commission COREX automatiquement
-          await _livraisonService.createCommissionCorexTransaction(
-            livraison,
-            colis,
-            user.id,
-          );
-          print('💰 [LIVRAISON_CONTROLLER] Transaction de commission COREX créée pour la livraison du colis ${colis.numeroSuivi}');
-        }
-      }
-
       // Créer une transaction si paiement collecté
+      // (le fraisLivraison du colis est déjà la rémunération COREX pour cette
+      // livraison : il ne faut pas créer une commission supplémentaire en plus,
+      // sinon elle est comptée deux fois — une fois dans le montant encaissé
+      // ici, une fois via ce champ dans le calcul de la marge)
       if (paiementCollecte && montantCollecte != null) {
         final livraison = await _livraisonService.getLivraisonById(livraisonId);
         if (livraison != null) {
@@ -278,7 +265,7 @@ class LivraisonController extends GetxController {
         }
       }
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         paiementCollecte ? 'Livraison confirmée et paiement collecté (${montantCollecte?.toStringAsFixed(0)} FCFA)' : 'Livraison confirmée',
         snackPosition: SnackPosition.BOTTOM,
@@ -286,7 +273,7 @@ class LivraisonController extends GetxController {
 
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de confirmer la livraison: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -331,7 +318,7 @@ class LivraisonController extends GetxController {
         'Échec de livraison: $motifEchec${commentaire != null ? " - $commentaire" : ""}',
       );
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Échec de livraison enregistré',
         snackPosition: SnackPosition.BOTTOM,
@@ -339,7 +326,7 @@ class LivraisonController extends GetxController {
 
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible d\'enregistrer l\'échec: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -359,7 +346,7 @@ class LivraisonController extends GetxController {
         'heureRetour': DateTime.now(),
       });
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Tournée terminée',
         snackPosition: SnackPosition.BOTTOM,
@@ -367,7 +354,7 @@ class LivraisonController extends GetxController {
 
       await loadLivraisons();
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de terminer la tournée: $e',
         snackPosition: SnackPosition.BOTTOM,

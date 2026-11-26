@@ -5,6 +5,7 @@ import '../services/colis_service.dart';
 import '../services/transaction_service.dart';
 import '../services/livraison_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class DashboardController extends GetxController {
   final ColisService _colisService = Get.find<ColisService>();
@@ -44,7 +45,7 @@ class DashboardController extends GetxController {
         _loadEvolutionData(period['debut']!, period['fin']!),
       ]);
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les données du dashboard');
+      safeSnackbar('Erreur', 'Impossible de charger les données du dashboard');
       print('❌ [DASHBOARD] Erreur: $e');
     } finally {
       isLoading.value = false;

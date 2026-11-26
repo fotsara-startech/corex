@@ -2,6 +2,8 @@
 // import 'package:get/get.dart';
 // import 'package:corex_shared/controllers/pdg_dashboard_controller.dart';
 // import 'package:corex_shared/controllers/auth_controller.dart';
+import 'package:corex_shared/constants/app_constants.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 // import '../../widgets/pdg/kpi_card.dart';
 // import '../../widgets/pdg/evolution_chart.dart';
 // import '../../widgets/pdg/performance_chart.dart';
@@ -2311,8 +2313,25 @@ class _TopBar extends StatelessWidget {
               Obx(() => _StatusPill(isReal: ctrl.caAujourdhui.value != 75000.0)),
               const SizedBox(width: 12),
 
-              // User
-              if (!isMobile) Text('RAOUL FOTSARA', style: _T.caption.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5, color: _C.textSecondary)),
+              // User : nom et role de l'utilisateur connecte
+              if (!isMobile)
+                Obx(() {
+                  final user = auth.currentUser.value;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        user?.nomComplet.toUpperCase() ?? '',
+                        style: _T.caption.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5, color: _C.textSecondary),
+                      ),
+                      Text(
+                        AppConstants.roleLabel(user?.role),
+                        style: _T.caption.copyWith(color: _C.accentDim, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  );
+                }),
               const SizedBox(width: 10),
 
               // Avatar
@@ -2495,18 +2514,58 @@ class _RefreshBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: ctrl.refreshData,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: _C.surface,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: _C.border),
+    return Tooltip(
+      message: 'Actualiser\nAppui long : recalculer les statistiques',
+      child: GestureDetector(
+        onTap: ctrl.refreshData,
+        onLongPress: () => _confirmerRecalcul(context),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: _C.surface,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: _C.border),
+          ),
+          child: Icon(Icons.refresh_rounded, color: _C.textSecondary, size: 17),
         ),
-        child: Icon(Icons.refresh_rounded, color: _C.textSecondary, size: 17),
       ),
+    );
+  }
+
+  /// Reprise de l'historique des agrégats : opération lourde et ponctuelle,
+  /// à lancer une fois après la mise en service. Volontairement derrière un
+  /// appui long et une confirmation pour qu'elle ne soit pas déclenchée par
+  /// mégarde à la place d'une simple actualisation.
+  Future<void> _confirmerRecalcul(BuildContext context) async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Recalculer les statistiques'),
+        content: const Text(
+          'Relit les colis, courses et transactions des 2 dernières années '
+          'pour reconstruire les compteurs du tableau de bord.\n\n'
+          'À faire une seule fois après la mise en service, ou si un chiffre '
+          'semble faux. L\'opération lit beaucoup de données : évitez de la '
+          'relancer sans raison.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Recalculer')),
+        ],
+      ),
+    );
+
+    if (confirme != true) return;
+
+    final rapport = await ctrl.recalculerAgregats();
+
+    safeSnackbar(
+      rapport.succes ? 'Statistiques recalculées' : 'Échec du recalcul',
+      rapport.succes
+          ? '${rapport.documentsLus} documents relus, ${rapport.agregatsEcrits} compteurs écrits.'
+          : rapport.erreur ?? 'Erreur inconnue',
+      duration: const Duration(seconds: 5),
     );
   }
 }
@@ -2615,10 +2674,19 @@ class _KpiGrid extends StatelessWidget {
         trend: ctrl.croissanceCA.value,
       ),
       _KpiData(
+        label: 'Marge Brute',
+        value: '${_formatAmount(ctrl.margeBrute.value)} F',
+        sub: 'Colis + courses + stockage, hors charges',
+        icon: Icons.trending_up_rounded,
+        iconColor: _C.purple,
+        iconBg: _C.purpleBg,
+        trend: (ctrl.margeBrute.value / (ctrl.caTotal.value == 0 ? 1 : ctrl.caTotal.value)) * 100,
+      ),
+      _KpiData(
         label: 'Marge Nette',
         value: '${_formatAmount(ctrl.margeNette.value)} F',
-        sub: 'Bénéfice après charges',
-        icon: Icons.trending_up_rounded,
+        sub: 'Bénéfice réel après charges',
+        icon: Icons.savings_rounded,
         iconColor: _C.teal,
         iconBg: _C.tealBg,
         trend: (ctrl.margeNette.value / (ctrl.caTotal.value == 0 ? 1 : ctrl.caTotal.value)) * 100,
@@ -2701,19 +2769,19 @@ class _KpiGrid extends StatelessWidget {
             .toList(),
       );
 
-  Widget _grid2col(List<_KpiData> items) => Column(children: [
-        Row(children: [
-          Expanded(child: _KpiTile(data: items[0])),
-          const SizedBox(width: 10),
-          Expanded(child: _KpiTile(data: items[1])),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _KpiTile(data: items[2])),
-          const SizedBox(width: 10),
-          Expanded(child: _KpiTile(data: items[3])),
-        ]),
-      ]);
+  Widget _grid2col(List<_KpiData> items) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 2) {
+      final hasSecond = i + 1 < items.length;
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
+      rows.add(Row(children: [
+        Expanded(child: _KpiTile(data: items[i])),
+        const SizedBox(width: 10),
+        Expanded(child: hasSecond ? _KpiTile(data: items[i + 1]) : const SizedBox()),
+      ]));
+    }
+    return Column(children: rows);
+  }
 }
 
 // ─────────────────────────────────────────────

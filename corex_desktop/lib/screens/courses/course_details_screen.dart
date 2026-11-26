@@ -42,7 +42,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       print('❌ [COURSE_DETAILS] Erreur initialisation: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Impossible d\'initialiser le service: $e',
           snackPosition: SnackPosition.BOTTOM,
@@ -68,7 +68,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       print('❌ [COURSE_DETAILS] Erreur chargement: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Impossible de charger la course: $e',
           snackPosition: SnackPosition.BOTTOM,

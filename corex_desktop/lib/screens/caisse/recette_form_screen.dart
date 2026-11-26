@@ -4,6 +4,7 @@ import 'package:corex_shared/controllers/transaction_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/transaction_model.dart';
 import 'package:uuid/uuid.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class RecetteFormScreen extends StatefulWidget {
   const RecetteFormScreen({Key? key}) : super(key: key);
@@ -47,7 +48,7 @@ class _RecetteFormScreenState extends State<RecetteFormScreen> {
       final user = authController.currentUser.value;
 
       if (user == null || user.agenceId == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté ou agence non définie');
+        safeSnackbar('Erreur', 'Utilisateur non connecté ou agence non définie');
         return;
       }
 
@@ -65,7 +66,7 @@ class _RecetteFormScreenState extends State<RecetteFormScreen> {
       await transactionController.createTransaction(transaction);
 
       // Afficher le nouveau solde
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Recette enregistrée avec succès\nNouveau solde: ${transactionController.soldeActuel.value.toStringAsFixed(0)} FCFA',
         backgroundColor: Colors.green,
@@ -75,7 +76,7 @@ class _RecetteFormScreenState extends State<RecetteFormScreen> {
 
       Get.back();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer la recette: $e');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer la recette: $e');
     } finally {
       setState(() => _isSubmitting = false);
     }

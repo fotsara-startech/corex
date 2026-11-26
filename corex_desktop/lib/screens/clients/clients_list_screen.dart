@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:corex_shared/corex_shared.dart';
+import 'package:intl/intl.dart';
+import 'package:excel/excel.dart' hide Border;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:html' as html show AnchorElement, Blob, Url;
 import 'client_form_dialog.dart';
 
 class ClientsListScreen extends StatefulWidget {
@@ -41,6 +48,140 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
     }
   }
 
+  /// Role de l'utilisateur connecte (null si l'AuthController n'est pas encore
+  /// enregistre, par exemple pendant l'initialisation des services).
+  String? get _currentRole => Get.isRegistered<AuthController>()
+      ? Get.find<AuthController>().currentUser.value?.role
+      : null;
+
+  /// Liste des clients affichee, filtree par la recherche en cours.
+  /// Sert a la fois a la liste et a l'export : on exporte exactement ce que
+  /// l'utilisateur voit a l'ecran.
+  List<ClientModel> _filteredClients(ClientController clientController) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return clientController.clientsList.toList();
+
+    return clientController.clientsList
+        .where((c) =>
+            c.nom.toLowerCase().contains(query) ||
+            c.telephone.contains(query) ||
+            c.ville.toLowerCase().contains(query) ||
+            (c.email?.toLowerCase().contains(query) ?? false))
+        .toList();
+  }
+
+  String _typeLabel(String type) {
+    switch (type) {
+      case 'expediteur':
+        return 'Expediteur';
+      case 'destinataire':
+        return 'Destinataire';
+      case 'les_deux':
+        return 'Expediteur / Destinataire';
+      default:
+        return type;
+    }
+  }
+
+  /// Export Excel du fichier client avec les contacts.
+  Future<void> _exporterClients(ClientController clientController) async {
+    final clients = _filteredClients(clientController);
+
+    if (clients.isEmpty) {
+      safeSnackbar(
+        'Aucune donnee',
+        'Aucun client a exporter',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    try {
+      final excel = Excel.createExcel();
+      final sheet = excel['Clients'];
+
+      const headers = [
+        'Nom',
+        'Telephone',
+        'Email',
+        'Adresse',
+        'Quartier',
+        'Ville',
+        'Type de client',
+        'Date de creation',
+      ];
+
+      for (var i = 0; i < headers.length; i++) {
+        final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0));
+        cell.value = TextCellValue(headers[i]);
+        cell.cellStyle = CellStyle(
+          bold: true,
+          backgroundColorHex: ExcelColor.fromHexString('#2E7D32'),
+          fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
+        );
+      }
+
+      for (var rowIndex = 0; rowIndex < clients.length; rowIndex++) {
+        final client = clients[rowIndex];
+        final data = [
+          client.nom,
+          client.telephone,
+          client.email ?? '',
+          client.adresse,
+          client.quartier ?? '',
+          client.ville,
+          _typeLabel(client.type),
+          DateFormat('dd/MM/yyyy').format(client.createdAt),
+        ];
+
+        for (var colIndex = 0; colIndex < data.length; colIndex++) {
+          final cell = sheet.cell(
+            CellIndex.indexByColumnRow(columnIndex: colIndex, rowIndex: rowIndex + 1),
+          );
+          cell.value = TextCellValue(data[colIndex]);
+        }
+      }
+
+      excel.delete('Sheet1');
+
+      final bytes = excel.encode();
+      if (bytes == null) return;
+
+      final filename = 'Clients_${DateFormat('yyyy-MM-dd_HHmm').format(DateTime.now())}.xlsx';
+
+      if (kIsWeb) {
+        final blob = html.Blob(
+          [bytes],
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+        final url = html.Url.createObjectUrlFromBlob(blob);
+        final anchor = html.AnchorElement(href: url)..setAttribute('download', filename);
+        anchor.click();
+        html.Url.revokeObjectUrl(url);
+      } else {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/$filename');
+        await file.writeAsBytes(bytes);
+        await Share.shareXFiles([XFile(file.path)], subject: filename);
+      }
+
+      safeSnackbar(
+        'Succes',
+        'Export Excel genere (${clients.length} clients)',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+      );
+    } catch (e) {
+      safeSnackbar(
+        'Erreur',
+        "Impossible d'exporter le fichier client: $e",
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -63,6 +204,12 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
       appBar: AppBar(
         title: const Text('Clients'),
         actions: [
+          if (AppPermissions.canExportClients(_currentRole))
+            IconButton(
+              icon: const Icon(Icons.file_download),
+              tooltip: 'Exporter les clients (Excel)',
+              onPressed: () => _exporterClients(clientController),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => clientController.loadClients(),
@@ -112,16 +259,7 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
 
-              var clients = clientController.clientsList;
-
-              // Filtrer par recherche
-              if (_searchController.text.isNotEmpty) {
-                final query = _searchController.text.toLowerCase();
-                clients = clients
-                    .where((c) => c.nom.toLowerCase().contains(query) || c.telephone.contains(query) || c.ville.toLowerCase().contains(query) || (c.email?.toLowerCase().contains(query) ?? false))
-                    .toList()
-                    .obs;
-              }
+              final clients = _filteredClients(clientController);
 
               if (clients.isEmpty) {
                 return const Center(

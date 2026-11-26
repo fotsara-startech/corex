@@ -36,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Get.offAllNamed('/home');
         } else {
           await _authController.signOut();
-          Get.snackbar(
+          safeSnackbar(
             'Accès refusé',
             'Cette application est réservée au PDG uniquement',
             snackPosition: SnackPosition.BOTTOM,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:corex_shared/controllers/suivi_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
+import 'package:corex_shared/constants/app_constants.dart';
+import 'package:corex_shared/services/user_service.dart';
 import 'package:intl/intl.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:path_provider/path_provider.dart';
@@ -10,9 +12,68 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:html' as html show AnchorElement, Blob, Url;
 import 'details_colis_screen.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class SuiviColisScreen extends StatelessWidget {
   const SuiviColisScreen({super.key});
+
+  /// Affiche un snackbar de manière sécurisée sans crasher si l'Overlay n'est pas disponible
+  void _showSafeSnackbar(String title, String message, {Color? backgroundColor, Color? textColor}) {
+    // Utiliser Future.delayed pour s'assurer que le context est disponible
+    Future.delayed(const Duration(milliseconds: 100), () {
+      try {
+        // Vérifier que GetMaterialApp est monté et que l'overlay existe
+        final context = Get.context;
+        if (context == null) return;
+
+        // Vérifier explicitement qu'un Overlay existe dans l'arbre des widgets
+        final overlay = Overlay.maybeOf(context);
+        if (overlay == null) {
+          print('⚠️ [SUIVI] Overlay non disponible pour le snackbar');
+          return;
+        }
+
+        safeSnackbar(
+          title,
+          message,
+          backgroundColor: backgroundColor,
+          colorText: textColor,
+        );
+      } catch (e) {
+        // Ignorer silencieusement si l'overlay n'est pas disponible
+        print('⚠️ [SUIVI] Erreur snackbar: $e');
+      }
+    });
+  }
+
+  Future<String> _getCommercialName(String commercialId) async {
+    try {
+      final userService = Get.find<UserService>();
+      final user = await userService.getUserById(commercialId);
+      return user?.nomComplet ?? 'Inconnu';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  Future<String> _getEnregistreurName(ColisModel colis) async {
+    try {
+      // Chercher dans l'historique l'entrée avec statut "enregistre"
+      final enregistreEntry = colis.historique.firstWhere(
+        (h) => h.statut == 'enregistre',
+        orElse: () => HistoriqueStatut(statut: '', date: DateTime.now(), userId: ''),
+      );
+
+      if (enregistreEntry.userId.isNotEmpty) {
+        final userService = Get.find<UserService>();
+        final user = await userService.getUserById(enregistreEntry.userId);
+        return user?.nomComplet ?? 'Inconnu';
+      }
+      return '';
+    } catch (e) {
+      return '';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +110,26 @@ class SuiviColisScreen extends StatelessWidget {
     );
   }
 
+  String _getModeLivraisonLabel(String mode) {
+    switch (mode) {
+      case AppConstants.modeDomicile:
+        return 'Livraison à domicile';
+      case AppConstants.modeBureauCorex:
+        return 'Retrait au bureau';
+      case AppConstants.modeAgenceTransport:
+        return 'Agence de transport';
+      default:
+        return mode;
+    }
+  }
+
   Future<void> _exporterExcel(SuiviController controller) async {
     if (controller.filteredColisList.isEmpty) {
-      Get.snackbar(
+      _showSafeSnackbar(
         'Aucune donnée',
         'Aucun colis à exporter',
         backgroundColor: Colors.orange,
-        colorText: Colors.white,
+        textColor: Colors.white,
       );
       return;
     }
@@ -63,6 +137,35 @@ class SuiviColisScreen extends StatelessWidget {
     try {
       final excel = Excel.createExcel();
       final sheet = excel['Suivi des Colis'];
+
+      // Charger tous les utilisateurs nécessaires
+      final userService = Get.find<UserService>();
+      final usersMap = <String, String>{}; // userId -> nomComplet
+
+      // Collecter tous les IDs uniques d'utilisateurs
+      final userIds = <String>{};
+      for (var colis in controller.filteredColisList) {
+        if (colis.commercialId.isNotEmpty) userIds.add(colis.commercialId);
+        if (colis.coursierId != null && colis.coursierId!.isNotEmpty) userIds.add(colis.coursierId!);
+        // Ajouter l'ID de l'enregistreur depuis l'historique
+        final enregistreEntry = colis.historique.firstWhere(
+          (h) => h.statut == 'enregistre',
+          orElse: () => HistoriqueStatut(statut: '', date: DateTime.now(), userId: ''),
+        );
+        if (enregistreEntry.userId.isNotEmpty) userIds.add(enregistreEntry.userId);
+      }
+
+      // Charger les utilisateurs
+      for (var userId in userIds) {
+        try {
+          final user = await userService.getUserById(userId);
+          if (user != null) {
+            usersMap[userId] = user.nomComplet;
+          }
+        } catch (e) {
+          print('⚠️ Erreur chargement utilisateur $userId: $e');
+        }
+      }
 
       // En-têtes
       final headers = [
@@ -72,12 +175,16 @@ class SuiviColisScreen extends StatelessWidget {
         'Destinataire',
         'Agence Voyage',
         'Destination',
+        'Mode Livraison',
         'Montant Versé',
-        'Frais Expédition',
+        'Frais Collecte / Expédition',
         'Frais Livraison',
         'Commission',
         'Statut',
         'Paiement',
+        'Collecté par',
+        'Enregistré par',
+        'Coursier',
       ];
 
       for (var i = 0; i < headers.length; i++) {
@@ -95,28 +202,42 @@ class SuiviColisScreen extends StatelessWidget {
         final colis = controller.filteredColisList[rowIndex];
         final dataRowIndex = rowIndex + 1;
 
-        final data = [
-          colis.numeroSuivi,
-          DateFormat('dd/MM/yyyy HH:mm').format(colis.dateCollecte),
-          colis.expediteurNom,
-          colis.destinataireNom,
-          colis.agenceTransportNom ?? '-',
-          colis.destinataireVille,
-          colis.montantDejaPaye.toStringAsFixed(0),
-          (colis.fraisCollecte + colis.fraisLivraison + colis.commissionVente).toStringAsFixed(0),
-          colis.fraisLivraison.toStringAsFixed(0),
-          colis.commissionVente.toStringAsFixed(0),
-          controller.getStatutLabel(colis.statut),
-          colis.isPaye
+        // Trouver l'enregistreur
+        final enregistreEntry = colis.historique.firstWhere(
+          (h) => h.statut == 'enregistre',
+          orElse: () => HistoriqueStatut(statut: '', date: DateTime.now(), userId: ''),
+        );
+        final enregistreurNom = enregistreEntry.userId.isNotEmpty ? (usersMap[enregistreEntry.userId] ?? '') : '';
+
+        // Les montants sont écrits en numérique pour que les totaux calculés
+        // dans Excel soient justes. "Frais Livraison" contient maintenant
+        // la marge COREX (anciennement dans la colonne "Marge COREX").
+        final data = <CellValue>[
+          TextCellValue(colis.numeroSuivi),
+          TextCellValue(DateFormat('dd/MM/yyyy HH:mm').format(colis.dateCollecte)),
+          TextCellValue(colis.expediteurNom),
+          TextCellValue(colis.destinataireNom),
+          TextCellValue(colis.agenceTransportNom ?? '-'),
+          TextCellValue(colis.destinataireVille),
+          TextCellValue(_getModeLivraisonLabel(colis.modeLivraison)),
+          DoubleCellValue(colis.montantClient),
+          DoubleCellValue(colis.fraisCollecte),
+          DoubleCellValue(colis.margeCorex),
+          DoubleCellValue(colis.commissionVente),
+          TextCellValue(controller.getStatutLabel(colis.statut)),
+          TextCellValue(colis.isPaye
               ? 'Payé'
               : colis.montantDejaPaye > 0
                   ? 'Partiel'
-                  : 'Non payé',
+                  : 'Non payé'),
+          TextCellValue(usersMap[colis.commercialId] ?? ''),
+          TextCellValue(enregistreurNom),
+          TextCellValue(colis.coursierId != null ? (usersMap[colis.coursierId] ?? '') : ''),
         ];
 
         for (var colIndex = 0; colIndex < data.length; colIndex++) {
           final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: colIndex, rowIndex: dataRowIndex));
-          cell.value = TextCellValue(data[colIndex]);
+          cell.value = data[colIndex];
         }
       }
 
@@ -137,14 +258,19 @@ class SuiviColisScreen extends StatelessWidget {
           anchor.click();
           html.Url.revokeObjectUrl(url);
 
-          Get.snackbar(
+          _showSafeSnackbar(
             'Succès',
             'Export Excel téléchargé (${controller.filteredColisList.length} colis)',
             backgroundColor: Colors.green,
-            colorText: Colors.white,
+            textColor: Colors.white,
           );
         } catch (e) {
-          Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+          _showSafeSnackbar(
+            'Erreur',
+            'Impossible d\'exporter Excel: $e',
+            backgroundColor: Colors.red,
+            textColor: Colors.white,
+          );
         }
       } else {
         try {
@@ -153,22 +279,27 @@ class SuiviColisScreen extends StatelessWidget {
           await file.writeAsBytes(bytes);
           await Share.shareXFiles([XFile(file.path)], subject: filename);
 
-          Get.snackbar(
+          _showSafeSnackbar(
             'Succès',
             'Export Excel créé (${controller.filteredColisList.length} colis)',
             backgroundColor: Colors.green,
-            colorText: Colors.white,
+            textColor: Colors.white,
           );
         } catch (e) {
-          Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+          _showSafeSnackbar(
+            'Erreur',
+            'Impossible d\'exporter Excel: $e',
+            backgroundColor: Colors.red,
+            textColor: Colors.white,
+          );
         }
       }
     } catch (e) {
-      Get.snackbar(
+      _showSafeSnackbar(
         'Erreur',
         'Erreur lors de l\'export: $e',
         backgroundColor: Colors.red,
-        colorText: Colors.white,
+        textColor: Colors.white,
       );
     }
   }
@@ -622,6 +753,43 @@ class SuiviColisScreen extends StatelessWidget {
                         Text(
                           'Collecté le ${DateFormat('dd/MM/yyyy à HH:mm').format(colis.dateCollecte)}',
                           style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                        ),
+                        if (colis.commercialId.isNotEmpty)
+                          FutureBuilder<String>(
+                            future: _getCommercialName(colis.commercialId),
+                            builder: (context, snapshot) {
+                              if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                                return Row(
+                                  children: [
+                                    Icon(Icons.person_outline, size: 12, color: Colors.blue[700]),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Collecté par: ${snapshot.data}',
+                                      style: TextStyle(color: Colors.blue[700], fontSize: 11, fontWeight: FontWeight.w500),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            },
+                          ),
+                        FutureBuilder<String>(
+                          future: _getEnregistreurName(colis),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                              return Row(
+                                children: [
+                                  Icon(Icons.how_to_reg, size: 12, color: Colors.green[700]),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Enregistré par: ${snapshot.data}',
+                                    style: TextStyle(color: Colors.green[700], fontSize: 11, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
                         ),
                       ],
                     ),

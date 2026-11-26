@@ -2,10 +2,11 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/colis_model.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class RetourController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final AuthController _authController = Get.find<AuthController>();
+  late final AuthController _authController;
 
   final RxList<ColisModel> retours = <ColisModel>[].obs;
   final RxBool isLoading = false.obs;
@@ -15,6 +16,15 @@ class RetourController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    // Initialiser AuthController de manière sécurisée (au cas où l'ordre
+    // d'enregistrement des controllers au démarrage ne soit pas garanti)
+    if (!Get.isRegistered<AuthController>()) {
+      print('⚠️ [RETOUR_CONTROLLER] AuthController non trouvé, initialisation...');
+      Get.put(AuthController(), permanent: true);
+    }
+    _authController = Get.find<AuthController>();
+
     loadRetours();
   }
 
@@ -39,7 +49,7 @@ class RetourController extends GetxController {
     } catch (e, stackTrace) {
       print('❌ [RETOUR_CONTROLLER] Erreur chargement: $e');
       print('📍 [RETOUR_CONTROLLER] Stack trace: $stackTrace');
-      Get.snackbar('Erreur', 'Impossible de charger les retours: $e');
+      safeSnackbar('Erreur', 'Impossible de charger les retours: $e');
     } finally {
       isLoading.value = false;
     }
@@ -53,14 +63,14 @@ class RetourController extends GetxController {
       final snapshot = await _firestore.collection('colis').where('numeroSuivi', isEqualTo: numeroSuivi).where('isRetour', isEqualTo: false).limit(1).get();
 
       if (snapshot.docs.isEmpty) {
-        Get.snackbar('Erreur', 'Aucun colis trouvé avec ce numéro de suivi');
+        safeSnackbar('Erreur', 'Aucun colis trouvé avec ce numéro de suivi');
         return null;
       }
 
       selectedColis.value = ColisModel.fromFirestore(snapshot.docs.first);
       return selectedColis.value;
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la recherche: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la recherche: $e');
       return null;
     } finally {
       isLoading.value = false;
@@ -114,21 +124,21 @@ class RetourController extends GetxController {
       // Vérifier que l'utilisateur est connecté
       if (_authController.currentUser.value == null) {
         print('❌ [RETOUR_CONTROLLER] Utilisateur non connecté');
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return false;
       }
 
       // Vérifier que le colis n'est pas déjà un retour
       if (colisInitial.isRetour) {
         print('❌ [RETOUR_CONTROLLER] Impossible de créer un retour d\'un retour');
-        Get.snackbar('Erreur', 'Impossible de créer un retour à partir d\'un retour');
+        safeSnackbar('Erreur', 'Impossible de créer un retour à partir d\'un retour');
         return false;
       }
 
       // Vérifier qu'un retour n'existe pas déjà pour ce colis
       if (colisInitial.retourId != null) {
         print('❌ [RETOUR_CONTROLLER] Un retour existe déjà pour ce colis');
-        Get.snackbar('Erreur', 'Un retour existe déjà pour ce colis (${colisInitial.retourId})');
+        safeSnackbar('Erreur', 'Un retour existe déjà pour ce colis (${colisInitial.retourId})');
         return false;
       }
 
@@ -197,7 +207,7 @@ class RetourController extends GetxController {
       });
       print('✅ [RETOUR_CONTROLLER] Colis initial mis à jour');
 
-      Get.snackbar('Succès', 'Retour créé avec succès: $numeroSuiviRetour');
+      safeSnackbar('Succès', 'Retour créé avec succès: $numeroSuiviRetour');
 
       print('🔄 [RETOUR_CONTROLLER] Rechargement de la liste des retours...');
       await loadRetours();
@@ -206,7 +216,7 @@ class RetourController extends GetxController {
     } catch (e, stackTrace) {
       print('❌ [RETOUR_CONTROLLER] Erreur création retour: $e');
       print('📍 [RETOUR_CONTROLLER] Stack trace: $stackTrace');
-      Get.snackbar('Erreur', 'Erreur lors de la création du retour: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la création du retour: $e');
       return false;
     } finally {
       isLoading.value = false;
@@ -238,12 +248,12 @@ class RetourController extends GetxController {
 
       await _firestore.collection('colis').doc(retourId).update(updateData);
 
-      Get.snackbar('Succès', 'Retour attribué avec succès');
+      safeSnackbar('Succès', 'Retour attribué avec succès');
       await loadRetours();
 
       return true;
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de l\'attribution: $e');
+      safeSnackbar('Erreur', 'Erreur lors de l\'attribution: $e');
       return false;
     } finally {
       isLoading.value = false;
@@ -282,12 +292,12 @@ class RetourController extends GetxController {
         ]),
       });
 
-      Get.snackbar('Succès', 'Retour marqué comme livré');
+      safeSnackbar('Succès', 'Retour marqué comme livré');
       await loadRetours();
 
       return true;
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la mise à jour: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la mise à jour: $e');
       return false;
     } finally {
       isLoading.value = false;
@@ -308,7 +318,7 @@ class RetourController extends GetxController {
       }
       return null;
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la récupération du colis initial: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la récupération du colis initial: $e');
       return null;
     }
   }
@@ -323,7 +333,7 @@ class RetourController extends GetxController {
       }
       return null;
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la récupération du retour: $e');
+      safeSnackbar('Erreur', 'Erreur lors de la récupération du retour: $e');
       return null;
     }
   }

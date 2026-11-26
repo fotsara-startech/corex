@@ -5,6 +5,7 @@ import 'package:corex_shared/controllers/course_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/livraison_model.dart';
 import 'package:corex_shared/models/course_model.dart';
+import 'package:corex_shared/services/zone_service.dart';
 import 'package:intl/intl.dart';
 import 'mes_livraisons_screen.dart';
 import 'mes_courses_screen.dart';
@@ -20,6 +21,10 @@ class _CoursierDashboardScreenState extends State<CoursierDashboardScreen> {
   late final LivraisonController _livraisonCtrl;
   late final CourseController _courseCtrl;
   late final AuthController _authCtrl;
+  ZoneService get _zoneService => Get.isRegistered<ZoneService>() ? Get.find<ZoneService>() : Get.put(ZoneService(), permanent: true);
+
+  // zoneId -> nom de la zone, pour ne jamais afficher l'UUID brut à l'écran.
+  final Map<String, String> _zoneNoms = {};
 
   @override
   void initState() {
@@ -31,6 +36,19 @@ class _CoursierDashboardScreenState extends State<CoursierDashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _livraisonCtrl.loadLivraisons();
       _courseCtrl.loadCourses();
+      _loadZones();
+    });
+  }
+
+  Future<void> _loadZones() async {
+    final agenceId = _authCtrl.currentUser.value?.agenceId;
+    if (agenceId == null) return;
+    final zones = await _zoneService.getZonesByAgence(agenceId);
+    if (!mounted) return;
+    setState(() {
+      _zoneNoms
+        ..clear()
+        ..addEntries(zones.map((z) => MapEntry(z.id, z.nom)));
     });
   }
 
@@ -210,7 +228,7 @@ class _CoursierDashboardScreenState extends State<CoursierDashboardScreen> {
                           ...livraisons
                               .where((l) => l.statut == 'enAttente' || l.statut == 'enCours')
                               .take(3)
-                              .map((l) => _LivraisonUrgenteTile(livraison: l, controller: _livraisonCtrl, isMobile: isMobile)),
+                              .map((l) => _LivraisonUrgenteTile(livraison: l, controller: _livraisonCtrl, zoneNoms: _zoneNoms, isMobile: isMobile)),
                           if (enAttente + enCours > 3)
                             TextButton.icon(
                               onPressed: () => Get.to(() => const MesLivraisonsScreen()),
@@ -405,9 +423,10 @@ class _KpiCard extends StatelessWidget {
 class _LivraisonUrgenteTile extends StatelessWidget {
   final LivraisonModel livraison;
   final LivraisonController controller;
+  final Map<String, String> zoneNoms;
   final bool isMobile;
 
-  const _LivraisonUrgenteTile({required this.livraison, required this.controller, this.isMobile = false});
+  const _LivraisonUrgenteTile({required this.livraison, required this.controller, this.zoneNoms = const {}, this.isMobile = false});
 
   @override
   Widget build(BuildContext context) {
@@ -433,7 +452,7 @@ class _LivraisonUrgenteTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Zone: ${livraison.zone}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      Text('Zone: ${zoneNoms[livraison.zone] ?? livraison.zone}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       Text(
                         isEnAttente ? 'En attente de départ' : 'En cours de livraison',
                         style: TextStyle(color: color, fontSize: 12),

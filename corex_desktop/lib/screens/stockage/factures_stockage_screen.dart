@@ -13,6 +13,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:uuid/uuid.dart';
 import 'generate_facture_screen.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class FacturesStockageScreen extends StatefulWidget {
   const FacturesStockageScreen({Key? key}) : super(key: key);
@@ -405,7 +406,7 @@ class _PayerFactureDialogState extends State<_PayerFactureDialog> {
         _isLoading = false;
         _done = false;
       });
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer le paiement: $e', backgroundColor: Colors.red, colorText: Colors.white);
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer le paiement: $e', backgroundColor: Colors.red, colorText: Colors.white);
     }
   }
 

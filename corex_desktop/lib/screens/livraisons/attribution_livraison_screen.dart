@@ -7,7 +7,10 @@ import 'package:corex_shared/models/user_model.dart';
 import 'package:corex_shared/services/colis_service.dart';
 import 'package:corex_shared/services/user_service.dart';
 import 'package:corex_shared/services/livraison_service.dart';
+import 'package:corex_shared/services/zone_service.dart';
 import 'package:corex_shared/constants/types_livraison.dart';
+import 'package:corex_shared/constants/statuts_colis.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class AttributionLivraisonScreen extends StatefulWidget {
   const AttributionLivraisonScreen({super.key});
@@ -22,6 +25,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
   UserService get _userService => Get.find<UserService>();
   AuthController get _authController => Get.find<AuthController>();
   LivraisonController get _livraisonController => Get.find<LivraisonController>();
+  ZoneService get _zoneService => Get.find<ZoneService>();
 
   List<ColisModel> _colisALivrer = [];
   List<UserModel> _coursiers = [];
@@ -29,6 +33,13 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
   bool _isLoading = true;
   String _selectedZone = 'tous';
   final Set<String> _zones = {'tous'};
+  // zoneId -> nom de la zone, pour ne jamais afficher l'UUID brut à l'écran.
+  final Map<String, String> _zoneNoms = {};
+  // colisId des colis ayant une livraison ACTIVE (enAttente/enCours) en ce
+  // moment. Un colis peut avoir plusieurs livraisons sur sa durée de vie
+  // (expédition, récupération, livraison finale) : seule une livraison
+  // encore active signifie qu'une attribution est en cours pour ce colis.
+  Set<String> _colisIdsAvecLivraison = {};
 
   // Nouveaux filtres
   final TextEditingController _searchController = TextEditingController();
@@ -36,6 +47,9 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
   String _selectedPeriode = 'tous';
   DateTime? _dateDebut;
   DateTime? _dateFin;
+  // Par défaut on ne montre que les colis pas encore attribués à un
+  // coursier : c'est ce qui intéresse un agent sur cet écran.
+  String _selectedAttribution = 'non_attribue';
 
   @override
   void dispose() {
@@ -65,6 +79,9 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
       if (!Get.isRegistered<LivraisonController>()) {
         Get.put(LivraisonController(), permanent: true);
       }
+      if (!Get.isRegistered<ZoneService>()) {
+        Get.put(ZoneService(), permanent: true);
+      }
 
       // Attendre un peu pour s'assurer que tout est prêt
       await Future.delayed(const Duration(milliseconds: 100));
@@ -74,7 +91,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
       print('❌ [ATTRIBUTION] Erreur initialisation: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Impossible d\'initialiser les services: $e',
           snackPosition: SnackPosition.BOTTOM,
@@ -92,7 +109,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
       final user = _authController.currentUser.value;
       if (user == null || user.agenceId == null) {
         if (mounted) {
-          Get.snackbar(
+          safeSnackbar(
             'Erreur',
             'Utilisateur non connecté ou sans agence',
             snackPosition: SnackPosition.BOTTOM,
@@ -102,9 +119,21 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
         return;
       }
 
-      // Charger TOUS les colis de l'agence (pas de restriction par statut)
+      // Charger tous les colis de l'agence, sauf ceux dans un statut qui ne
+      // peut pas (ou plus) être attribué à un coursier :
+      // - collecte : le colis n'est pas encore enregistré (pas de numéro de
+      //   suivi ni de tarif définitif), il n'est pas prêt pour l'attribution ;
+      // - enCoursLivraison, livre, retire, retourne : statuts terminaux (ou
+      //   gérés par un autre écran, ex. les retours), déjà traités.
+      const statutsExclus = {
+        StatutsColis.collecte,
+        StatutsColis.enCoursLivraison,
+        StatutsColis.livre,
+        StatutsColis.retire,
+        StatutsColis.retourne,
+      };
       final allColis = await _colisService.getColisByAgence(user.agenceId!);
-      _colisALivrer = allColis;
+      _colisALivrer = allColis.where((c) => !statutsExclus.contains(c.statut)).toList();
 
       // Extraire les zones
       for (var colis in _colisALivrer) {
@@ -113,15 +142,35 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
         }
       }
 
+      // Charger les noms de zone de l'agence pour ne jamais afficher l'UUID
+      // brut à l'écran.
+      final zones = await _zoneService.getZonesByAgence(user.agenceId!);
+      _zoneNoms
+        ..clear()
+        ..addEntries(zones.map((z) => MapEntry(z.id, z.nom)));
+
       // Charger les coursiers actifs de l'agence
       final allUsers = await _userService.getUsersByAgence(user.agenceId!);
-      _coursiers = allUsers.where((u) => u.role == 'coursier' && u.isActive).toList();
+      _coursiers = allUsers.where((u) => (u.role == 'coursier' || u.role == 'chef_coursier') && u.isActive).toList();
+
+      // Recharger les livraisons de l'agence pour savoir quels colis sont
+      // actuellement pris en charge par un coursier. On ne retient que les
+      // livraisons encore actives (enAttente/enCours) : un colis peut avoir
+      // plusieurs livraisons sur sa durée de vie (expédition, récupération,
+      // livraison finale), donc une ancienne livraison déjà terminée
+      // (livree/echec) ne doit pas empêcher une nouvelle attribution pour
+      // l'étape suivante.
+      await _livraisonController.loadLivraisons();
+      _colisIdsAvecLivraison = _livraisonController.livraisonsList
+          .where((l) => l.statut == 'enAttente' || l.statut == 'enCours')
+          .map((l) => l.colisId)
+          .toSet();
 
       _applyFilters();
     } catch (e) {
       print('❌ [ATTRIBUTION] Erreur chargement: $e');
       if (mounted) {
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Impossible de charger les données: $e',
           snackPosition: SnackPosition.BOTTOM,
@@ -135,6 +184,16 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
     }
   }
 
+  bool _estAttribue(ColisModel colis) {
+    // colis.coursierId n'est volontairement pas utilisé ici : il garde la
+    // trace du dernier coursier assigné sur N'IMPORTE QUELLE étape passée
+    // (expédition, récupération, livraison finale) et reste donc renseigné
+    // même une fois cette étape terminée. Seule une livraison encore active
+    // (_colisIdsAvecLivraison) signifie qu'une attribution est vraiment en
+    // cours pour ce colis.
+    return _colisIdsAvecLivraison.contains(colis.id);
+  }
+
   void _applyFilters() {
     setState(() {
       var filtered = _colisALivrer;
@@ -142,6 +201,13 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
       // Filtre par zone
       if (_selectedZone != 'tous') {
         filtered = filtered.where((c) => c.zoneId == _selectedZone).toList();
+      }
+
+      // Filtre par statut d'attribution
+      if (_selectedAttribution == 'non_attribue') {
+        filtered = filtered.where((c) => !_estAttribue(c)).toList();
+      } else if (_selectedAttribution == 'attribue') {
+        filtered = filtered.where((c) => _estAttribue(c)).toList();
       }
 
       // Filtre par recherche (numéro de suivi, destinataire, téléphone)
@@ -213,6 +279,10 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
     bool paiementALaLivraison = false;
     final montantController = TextEditingController(text: colis.montantTarif.toStringAsFixed(0));
 
+    // Le controleur est libere une seule fois, quand la boite de dialogue est
+    // reellement fermee. Le liberer dans onPressed le detruit alors que le
+    // TextField est encore affiche pendant l'animation de fermeture, d'ou
+    // "A TextEditingController was used after being disposed".
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -255,6 +325,25 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                       border: OutlineInputBorder(),
                     ),
                     isExpanded: true,
+                    // Le champ ferme n'a qu'une ligne de haut : on n'y affiche
+                    // que l'icone et le libelle. La description sur 2 lignes
+                    // reste visible dans la liste deroulante ouverte (items).
+                    selectedItemBuilder: (context) => TypesLivraison.all.map((type) {
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(TypesLivraison.getIcon(type), style: const TextStyle(fontSize: 18)),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              TypesLivraison.getLibelle(type),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList(),
                     items: TypesLivraison.all.map((type) {
                       return DropdownMenuItem(
                         value: type,
@@ -344,10 +433,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                montantController.dispose();
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(context),
               child: const Text('Annuler'),
             ),
             ElevatedButton(
@@ -356,7 +442,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                   : () async {
                       final montant = paiementALaLivraison ? double.tryParse(montantController.text) : null;
                       if (paiementALaLivraison && (montant == null || montant <= 0)) {
-                        Get.snackbar(
+                        safeSnackbar(
                           'Erreur',
                           'Veuillez saisir un montant valide',
                           snackPosition: SnackPosition.BOTTOM,
@@ -364,7 +450,9 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                         );
                         return;
                       }
-                      montantController.dispose();
+                      // Navigator.pop et non Get.back() : Get.back() ferme
+                      // d'abord le snackbar courant et n'enleve pas la boite de
+                      // dialogue si GetX croit qu'un snackbar est encore ouvert.
                       Navigator.pop(context);
                       await _attribuerLivraison(
                         colis,
@@ -379,7 +467,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
           ],
         ),
       ),
-    );
+    ).then((_) => montantController.dispose());
   }
 
   Future<void> _attribuerLivraison(
@@ -399,7 +487,20 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
       );
       await _loadData();
     } catch (e) {
-      // L'erreur est déjà gérée dans le controller
+      // Le controller a déjà tenté un safeSnackbar, mais celui-ci ne fait
+      // rien si l'Overlay GetX n'est pas prêt (cas fréquent juste après la
+      // fermeture de la boîte de dialogue d'attribution) : sans ce relais,
+      // l'échec est totalement silencieux pour l'utilisateur. On affiche
+      // donc aussi l'erreur via le ScaffoldMessenger de cet écran, qui reste
+      // toujours monté.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Impossible d\'attribuer la livraison: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -410,6 +511,13 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
         title: const Text('Attribution des Livraisons'),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualiser',
+            onPressed: _loadData,
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -423,70 +531,85 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
   }
 
   Widget _buildFilters() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      color: Colors.grey[100],
-      child: Column(
-        children: [
-          // Barre de recherche
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+        final isTablet = constraints.maxWidth >= 600 && constraints.maxWidth < 900;
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          color: Colors.grey[100],
+          child: Column(
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher par numéro, destinataire, téléphone...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _applyFilters();
-                              });
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              // Barre de recherche
+              TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Rechercher par numéro, destinataire, téléphone...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _applyFilters();
+                            });
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                      _applyFilters();
-                    });
-                  },
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                    _applyFilters();
+                  });
+                },
               ),
+              const SizedBox(height: 12),
+              // Filtres - Responsive
+              if (isMobile) _buildMobileFilters() else if (isTablet) _buildTabletFilters() else _buildDesktopFilters(),
             ],
           ),
-          const SizedBox(height: 12),
-          // Filtres
-          Row(
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileFilters() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Filtre par zone
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Row(
             children: [
-              // Filtre par zone
+              const Icon(Icons.location_on, size: 16),
+              const SizedBox(width: 8),
               const Text('Zone:', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
-                ),
+              Expanded(
                 child: DropdownButton<String>(
                   value: _selectedZone,
+                  isExpanded: true,
                   underline: const SizedBox(),
                   items: _zones.map((zone) {
                     return DropdownMenuItem(
                       value: zone,
-                      child: Text(zone == 'tous' ? 'Toutes' : zone),
+                      child: Text(zone == 'tous' ? 'Toutes' : (_zoneNoms[zone] ?? zone)),
                     );
                   }).toList(),
                   onChanged: (value) {
@@ -497,19 +620,64 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                   },
                 ),
               ),
-              const SizedBox(width: 24),
-              // Filtre par période
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Filtre par statut d'attribution
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.assignment_ind, size: 16),
+              const SizedBox(width: 8),
+              const Text('Attribution:', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButton<String>(
+                  value: _selectedAttribution,
+                  isExpanded: true,
+                  underline: const SizedBox(),
+                  items: const [
+                    DropdownMenuItem(value: 'non_attribue', child: Text('Non attribués')),
+                    DropdownMenuItem(value: 'attribue', child: Text('Attribués')),
+                    DropdownMenuItem(value: 'tous', child: Text('Tous')),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedAttribution = value ?? 'non_attribue';
+                      _applyFilters();
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Filtre par période
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.calendar_today, size: 16),
+              const SizedBox(width: 8),
               const Text('Période:', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
-                ),
+              Expanded(
                 child: DropdownButton<String>(
                   value: _selectedPeriode,
+                  isExpanded: true,
                   underline: const SizedBox(),
                   items: const [
                     DropdownMenuItem(value: 'tous', child: Text('Toutes')),
@@ -533,66 +701,406 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                   },
                 ),
               ),
-              if (_selectedPeriode == 'personnalise' && _dateDebut != null && _dateFin != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.blue[50],
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.blue[200]!),
+            ],
+          ),
+        ),
+        if (_selectedPeriode == 'personnalise' && _dateDebut != null && _dateFin != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.blue[50],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.blue[200]!),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_dateDebut!.day}/${_dateDebut!.month}/${_dateDebut!.year} - ${_dateFin!.day}/${_dateFin!.month}/${_dateFin!.year}',
+                    style: TextStyle(color: Colors.blue[900], fontSize: 12),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${_dateDebut!.day}/${_dateDebut!.month}/${_dateDebut!.year} - ${_dateFin!.day}/${_dateFin!.month}/${_dateFin!.year}',
-                        style: TextStyle(color: Colors.blue[900], fontSize: 12),
-                      ),
-                      const SizedBox(width: 8),
-                      InkWell(
-                        onTap: () {
+                ),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _dateDebut = null;
+                      _dateFin = null;
+                      _selectedPeriode = 'tous';
+                      _applyFilters();
+                    });
+                  },
+                  child: Icon(Icons.close, size: 16, color: Colors.blue[900]),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        // Compteur
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.green[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.green[200]!),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.inventory_2, size: 20, color: Colors.green[700]),
+              const SizedBox(width: 8),
+              Text(
+                '${_filteredColis.length} colis',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[900],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabletFilters() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            // Filtre par zone
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Row(
+                  children: [
+                    const Text('Zone:', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        value: _selectedZone,
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: _zones.map((zone) {
+                          return DropdownMenuItem(
+                            value: zone,
+                            child: Text(zone == 'tous' ? 'Toutes' : (_zoneNoms[zone] ?? zone)),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
                           setState(() {
-                            _dateDebut = null;
-                            _dateFin = null;
-                            _selectedPeriode = 'tous';
+                            _selectedZone = value ?? 'tous';
                             _applyFilters();
                           });
                         },
-                        child: Icon(Icons.close, size: 16, color: Colors.blue[900]),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const Spacer(),
-              // Compteur
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.green[50],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green[200]!),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.inventory_2, size: 20, color: Colors.green[700]),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_filteredColis.length} colis',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green[900],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
+            const SizedBox(width: 12),
+            // Filtre par statut d'attribution
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Row(
+                  children: [
+                    const Text('Attribution:', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        value: _selectedAttribution,
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(value: 'non_attribue', child: Text('Non attribués')),
+                          DropdownMenuItem(value: 'attribue', child: Text('Attribués')),
+                          DropdownMenuItem(value: 'tous', child: Text('Tous')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedAttribution = value ?? 'non_attribue';
+                            _applyFilters();
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            // Filtre par période
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey[300]!),
+                ),
+                child: Row(
+                  children: [
+                    const Text('Période:', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        value: _selectedPeriode,
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(value: 'tous', child: Text('Toutes')),
+                          DropdownMenuItem(value: 'aujourd_hui', child: Text('Aujourd\'hui')),
+                          DropdownMenuItem(value: 'hier', child: Text('Hier')),
+                          DropdownMenuItem(value: 'cette_semaine', child: Text('Cette semaine')),
+                          DropdownMenuItem(value: 'ce_mois', child: Text('Ce mois')),
+                          DropdownMenuItem(value: 'personnalise', child: Text('Personnalisé')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedPeriode = value ?? 'tous';
+                            if (_selectedPeriode == 'personnalise') {
+                              _showDateRangePicker();
+                            } else {
+                              _dateDebut = null;
+                              _dateFin = null;
+                              _applyFilters();
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_selectedPeriode == 'personnalise' && _dateDebut != null && _dateFin != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.blue[50],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.blue[200]!),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${_dateDebut!.day}/${_dateDebut!.month}/${_dateDebut!.year} - ${_dateFin!.day}/${_dateFin!.month}/${_dateFin!.year}',
+                  style: TextStyle(color: Colors.blue[900], fontSize: 12),
+                ),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _dateDebut = null;
+                      _dateFin = null;
+                      _selectedPeriode = 'tous';
+                      _applyFilters();
+                    });
+                  },
+                  child: Icon(Icons.close, size: 16, color: Colors.blue[900]),
+                ),
+              ],
+            ),
           ),
         ],
-      ),
+        const SizedBox(height: 8),
+        // Compteur
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.green[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.green[200]!),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.inventory_2, size: 20, color: Colors.green[700]),
+              const SizedBox(width: 8),
+              Text(
+                '${_filteredColis.length} colis',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[900],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopFilters() {
+    return Row(
+      children: [
+        // Filtre par zone
+        const Text('Zone:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: DropdownButton<String>(
+            value: _selectedZone,
+            underline: const SizedBox(),
+            items: _zones.map((zone) {
+              return DropdownMenuItem(
+                value: zone,
+                child: Text(zone == 'tous' ? 'Toutes' : (_zoneNoms[zone] ?? zone)),
+              );
+            }).toList(),
+            onChanged: (value) {
+              setState(() {
+                _selectedZone = value ?? 'tous';
+                _applyFilters();
+              });
+            },
+          ),
+        ),
+        const SizedBox(width: 24),
+        // Filtre par statut d'attribution
+        const Text('Attribution:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: DropdownButton<String>(
+            value: _selectedAttribution,
+            underline: const SizedBox(),
+            items: const [
+              DropdownMenuItem(value: 'non_attribue', child: Text('Non attribués')),
+              DropdownMenuItem(value: 'attribue', child: Text('Attribués')),
+              DropdownMenuItem(value: 'tous', child: Text('Tous')),
+            ],
+            onChanged: (value) {
+              setState(() {
+                _selectedAttribution = value ?? 'non_attribue';
+                _applyFilters();
+              });
+            },
+          ),
+        ),
+        const SizedBox(width: 24),
+        // Filtre par période
+        const Text('Période:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: DropdownButton<String>(
+            value: _selectedPeriode,
+            underline: const SizedBox(),
+            items: const [
+              DropdownMenuItem(value: 'tous', child: Text('Toutes')),
+              DropdownMenuItem(value: 'aujourd_hui', child: Text('Aujourd\'hui')),
+              DropdownMenuItem(value: 'hier', child: Text('Hier')),
+              DropdownMenuItem(value: 'cette_semaine', child: Text('Cette semaine')),
+              DropdownMenuItem(value: 'ce_mois', child: Text('Ce mois')),
+              DropdownMenuItem(value: 'personnalise', child: Text('Personnalisé')),
+            ],
+            onChanged: (value) {
+              setState(() {
+                _selectedPeriode = value ?? 'tous';
+                if (_selectedPeriode == 'personnalise') {
+                  _showDateRangePicker();
+                } else {
+                  _dateDebut = null;
+                  _dateFin = null;
+                  _applyFilters();
+                }
+              });
+            },
+          ),
+        ),
+        if (_selectedPeriode == 'personnalise' && _dateDebut != null && _dateFin != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.blue[50],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.blue[200]!),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${_dateDebut!.day}/${_dateDebut!.month}/${_dateDebut!.year} - ${_dateFin!.day}/${_dateFin!.month}/${_dateFin!.year}',
+                  style: TextStyle(color: Colors.blue[900], fontSize: 12),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _dateDebut = null;
+                      _dateFin = null;
+                      _selectedPeriode = 'tous';
+                      _applyFilters();
+                    });
+                  },
+                  child: Icon(Icons.close, size: 16, color: Colors.blue[900]),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const Spacer(),
+        // Compteur
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.green[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.green[200]!),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.inventory_2, size: 20, color: Colors.green[700]),
+              const SizedBox(width: 8),
+              Text(
+                '${_filteredColis.length} colis',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green[900],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -677,100 +1185,206 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
     final dateStr =
         '${dateReference.day.toString().padLeft(2, '0')}/${dateReference.month.toString().padLeft(2, '0')}/${dateReference.year} ${dateReference.hour.toString().padLeft(2, '0')}:${dateReference.minute.toString().padLeft(2, '0')}';
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Text(
+                            colis.numeroSuivi,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.orange[100],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              colis.zoneId == null ? 'Zone non définie' : (_zoneNoms[colis.zoneId] ?? colis.zoneId!),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.orange[900],
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.blue[100],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              colis.statut,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.blue[900],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       Text(
-                        colis.numeroSuivi,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                        colis.dateEnregistrement != null ? 'Enregistré le: $dateStr' : 'Collecté le: $dateStr',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey[600],
+                          fontStyle: FontStyle.italic,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.orange[100],
-                          borderRadius: BorderRadius.circular(4),
+                      const SizedBox(height: 8),
+                      Text('Destinataire: ${colis.destinataireNom}'),
+                      Text('Téléphone: ${colis.destinataireTelephone}'),
+                      Text('Adresse: ${colis.destinataireAdresse}'),
+                      if (colis.destinataireQuartier != null) Text('Quartier: ${colis.destinataireQuartier}'),
+                      const SizedBox(height: 4),
+                      Text(
+                        colis.poids != null ? 'Contenu: ${colis.contenu} (${colis.poids} kg)' : 'Contenu: ${colis.contenu}',
+                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      ),
+                      if (colis.valeurDeclaree != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Valeur: ${colis.valeurDeclaree!.toStringAsFixed(0)} FCFA',
+                          style: TextStyle(color: Colors.grey[600], fontSize: 12),
                         ),
-                        child: Text(
-                          colis.zoneId ?? 'Zone non définie',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.orange[900],
-                            fontWeight: FontWeight.bold,
+                      ],
+                      const SizedBox(height: 12),
+                      if (colis.zoneId == null || colis.zoneId!.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'Zone non définie : attribuez d\'abord une zone à ce colis avant de pouvoir l\'attribuer à un coursier.',
+                            style: TextStyle(color: Colors.red, fontSize: 12),
+                          ),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: (colis.zoneId == null || colis.zoneId!.isEmpty) ? null : () => _showAttributionDialog(colis),
+                          icon: const Icon(Icons.person_add),
+                          label: const Text('Attribuer'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(4),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  colis.numeroSuivi,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange[100],
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    colis.zoneId == null ? 'Zone non définie' : (_zoneNoms[colis.zoneId] ?? colis.zoneId!),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.orange[900],
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue[100],
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    colis.statut,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.blue[900],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              colis.dateEnregistrement != null ? 'Enregistré le: $dateStr' : 'Collecté le: $dateStr',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[600],
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text('Destinataire: ${colis.destinataireNom}'),
+                            Text('Téléphone: ${colis.destinataireTelephone}'),
+                            Text('Adresse: ${colis.destinataireAdresse}'),
+                            if (colis.destinataireQuartier != null) Text('Quartier: ${colis.destinataireQuartier}'),
+                            const SizedBox(height: 4),
+                            Text(
+                              colis.poids != null ? 'Contenu: ${colis.contenu} (${colis.poids} kg)' : 'Contenu: ${colis.contenu}',
+                              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                            ),
+                            if (colis.valeurDeclaree != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Valeur: ${colis.valeurDeclaree!.toStringAsFixed(0)} FCFA',
+                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                              ),
+                            ],
+                          ],
                         ),
-                        child: Text(
-                          colis.statut,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.blue[900],
+                      ),
+                      const SizedBox(width: 16),
+                      Tooltip(
+                        message: (colis.zoneId == null || colis.zoneId!.isEmpty)
+                            ? 'Zone non définie : attribuez d\'abord une zone à ce colis avant de pouvoir l\'attribuer à un coursier.'
+                            : '',
+                        child: ElevatedButton.icon(
+                          onPressed: (colis.zoneId == null || colis.zoneId!.isEmpty) ? null : () => _showAttributionDialog(colis),
+                          icon: const Icon(Icons.person_add),
+                          label: const Text('Attribuer'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    colis.dateEnregistrement != null ? 'Enregistré le: $dateStr' : 'Collecté le: $dateStr',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey[600],
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('Destinataire: ${colis.destinataireNom}'),
-                  Text('Téléphone: ${colis.destinataireTelephone}'),
-                  Text('Adresse: ${colis.destinataireAdresse}'),
-                  if (colis.destinataireQuartier != null) Text('Quartier: ${colis.destinataireQuartier}'),
-                  const SizedBox(height: 4),
-                  Text(
-                    colis.poids != null ? 'Contenu: ${colis.contenu} (${colis.poids} kg)' : 'Contenu: ${colis.contenu}',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                  ),
-                  if (colis.valeurDeclaree != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Valeur: ${colis.valeurDeclaree!.toStringAsFixed(0)} FCFA',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            ElevatedButton.icon(
-              onPressed: () => _showAttributionDialog(colis),
-              icon: const Icon(Icons.person_add),
-              label: const Text('Attribuer'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

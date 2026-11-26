@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../models/transaction_model.dart';
 import '../services/transaction_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class TransactionController extends GetxController {
   TransactionService? _transactionService;
@@ -32,7 +33,7 @@ class TransactionController extends GetxController {
       transactionsList.value = await transactionService.getTransactionsByAgence(agenceId);
       _calculateSolde();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les transactions');
+      safeSnackbar('Erreur', 'Impossible de charger les transactions');
     } finally {
       isLoading.value = false;
     }
@@ -49,10 +50,10 @@ class TransactionController extends GetxController {
   Future<void> createTransaction(TransactionModel transaction) async {
     try {
       await transactionService.createTransaction(transaction);
-      Get.snackbar('Succès', 'Transaction enregistrée');
+      safeSnackbar('Succès', 'Transaction enregistrée');
       await loadTransactions();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer la transaction');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer la transaction');
     }
   }
 
@@ -66,7 +67,7 @@ class TransactionController extends GetxController {
 
       return await transactionService.getTransactionsByPeriod(agenceId, debut, fin);
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les transactions');
+      safeSnackbar('Erreur', 'Impossible de charger les transactions');
       return [];
     }
   }
@@ -81,7 +82,7 @@ class TransactionController extends GetxController {
 
       return await transactionService.getBilanAgence(agenceId, debut, fin);
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de calculer le bilan');
+      safeSnackbar('Erreur', 'Impossible de calculer le bilan');
       return {'recettes': 0, 'depenses': 0, 'solde': 0};
     }
   }

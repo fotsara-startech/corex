@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:corex_shared/controllers/stockage_controller.dart';
 import 'package:corex_shared/models/client_model.dart';
 import 'package:intl/intl.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class GenerateFactureScreen extends StatefulWidget {
   const GenerateFactureScreen({Key? key}) : super(key: key);
@@ -74,12 +75,12 @@ class _GenerateFactureScreenState extends State<GenerateFactureScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedClient == null) {
-      Get.snackbar('Erreur', 'Sélectionnez un client');
+      safeSnackbar('Erreur', 'Sélectionnez un client');
       return;
     }
 
     if (_selectedDepots.isEmpty) {
-      Get.snackbar('Erreur', 'Sélectionnez au moins un dépôt');
+      safeSnackbar('Erreur', 'Sélectionnez au moins un dépôt');
       return;
     }
 

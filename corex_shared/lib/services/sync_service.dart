@@ -3,6 +3,8 @@ import '../models/colis_model.dart';
 import '../repositories/local_colis_repository.dart';
 import 'firebase_service.dart';
 import 'colis_service.dart';
+import 'stats_service.dart';
+import '../utils/safe_snackbar.dart';
 
 /// Service de synchronisation pour gérer les données créées en mode offline
 /// Utilise le repository local (Hive) comme source de vérité
@@ -72,7 +74,7 @@ class SyncService extends GetxService {
       print('✅ [SYNC_SERVICE] Synchronisation terminée: $successCount réussis, $errorCount échecs');
 
       if (successCount > 0) {
-        Get.snackbar(
+        safeSnackbar(
           'Synchronisation',
           '$successCount colis synchronisé(s) avec succès',
           snackPosition: SnackPosition.BOTTOM,
@@ -123,6 +125,16 @@ class SyncService extends GetxService {
 
       // Retirer de la file d'attente
       await _localRepo!.removePendingSync(colis.id);
+
+      // Agrégat du tableau de bord : un colis créé hors ligne n'a pas été
+      // compté par ColisService.createColis (dont le compteur n'est atteint
+      // que si l'écriture Firestore réussit). Il l'est donc ici, et une
+      // seule fois, puisque la synchronisation le retire de la file.
+      await StatsService.instance.enregistrerColisCollecte(
+        agenceId: colis.agenceCorexId,
+        date: colis.dateCollecte,
+        isRetour: colis.isRetour,
+      );
 
       print('✅ [SYNC_SERVICE] Colis ${colis.id} synchronisé: ${colis.numeroSuivi} → $finalNumeroSuivi');
     } catch (e) {

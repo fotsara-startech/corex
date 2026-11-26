@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:corex_shared/corex_shared.dart';
@@ -15,6 +17,16 @@ class DemandesDashboardScreen extends StatefulWidget {
 class _DemandesDashboardScreenState extends State<DemandesDashboardScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final DemandeController _demandeController = Get.put(DemandeController());
+  Timer? _autoRefreshTimer;
+
+  /// Rythme d'actualisation de la file de validation.
+  ///
+  /// Etait a 30 secondes, soit 2 requetes Firestore toutes les 30 s tant que
+  /// l'ecran restait ouvert (~5 700 lectures par jour et par poste, meme
+  /// quand aucune demande n'arrive : une requete sans resultat est facturee
+  /// une lecture). Deux minutes restent largement suffisantes pour une file
+  /// traitee manuellement, et le bouton d'actualisation reste disponible.
+  static const Duration _refreshInterval = Duration(minutes: 2);
 
   @override
   void initState() {
@@ -26,8 +38,7 @@ class _DemandesDashboardScreenState extends State<DemandesDashboardScreen> with 
   }
 
   void _setupAutoRefresh() {
-    // Recharger toutes les 30 secondes
-    Stream.periodic(const Duration(seconds: 30)).listen((_) {
+    _autoRefreshTimer = Timer.periodic(_refreshInterval, (_) {
       if (mounted) {
         _demandeController.loadDemandesEnAttente();
       }
@@ -36,6 +47,9 @@ class _DemandesDashboardScreenState extends State<DemandesDashboardScreen> with 
 
   @override
   void dispose() {
+    // L'abonnement periodique n'etait pas annule : il continuait de tourner
+    // apres la fermeture de l'ecran, pour chaque ouverture.
+    _autoRefreshTimer?.cancel();
     _tabController.dispose();
     super.dispose();
   }

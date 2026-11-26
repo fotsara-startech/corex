@@ -51,7 +51,7 @@ class _AgenceTransportFormDialogState extends State<AgenceTransportFormDialog> {
     final tarifText = _tarifController.text.trim();
 
     if (ville.isEmpty || tarifText.isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez remplir la ville et le tarif',
         snackPosition: SnackPosition.BOTTOM,
@@ -61,7 +61,7 @@ class _AgenceTransportFormDialogState extends State<AgenceTransportFormDialog> {
 
     final tarif = double.tryParse(tarifText);
     if (tarif == null || tarif <= 0) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Le tarif doit être un nombre positif',
         snackPosition: SnackPosition.BOTTOM,
@@ -70,7 +70,7 @@ class _AgenceTransportFormDialogState extends State<AgenceTransportFormDialog> {
     }
 
     if (_tarifs.containsKey(ville)) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Cette ville existe déjà',
         snackPosition: SnackPosition.BOTTOM,
@@ -97,7 +97,7 @@ class _AgenceTransportFormDialogState extends State<AgenceTransportFormDialog> {
     }
 
     if (_tarifs.isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez ajouter au moins une ville desservie',
         snackPosition: SnackPosition.BOTTOM,

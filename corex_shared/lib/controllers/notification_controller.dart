@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../services/notification_service.dart';
 import '../services/alert_service.dart';
 import '../controllers/auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class NotificationController extends GetxController {
   final NotificationService _notificationService = Get.find<NotificationService>();
@@ -79,14 +80,14 @@ class NotificationController extends GetxController {
       await _alertService.markAlertAsRead(alertId, currentUser.id);
       await _loadUserAlerts(); // Recharger les alertes
 
-      Get.snackbar(
+      safeSnackbar(
         'Alerte marquée',
         'L\'alerte a été marquée comme lue',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
       print('❌ [NOTIFICATION_CONTROLLER] Erreur lors du marquage de l\'alerte: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de marquer l\'alerte comme lue',
         snackPosition: SnackPosition.BOTTOM,
@@ -100,7 +101,7 @@ class NotificationController extends GetxController {
     if (currentUser == null) return;
 
     if (resolution.trim().isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez saisir une description de la résolution',
         snackPosition: SnackPosition.BOTTOM,
@@ -114,14 +115,14 @@ class NotificationController extends GetxController {
       await _alertService.resolveAlert(alertId, currentUser.id, resolution);
       await _loadUserAlerts(); // Recharger les alertes
 
-      Get.snackbar(
+      safeSnackbar(
         'Alerte résolue',
         'L\'alerte a été marquée comme résolue',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
       print('❌ [NOTIFICATION_CONTROLLER] Erreur lors de la résolution de l\'alerte: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de résoudre l\'alerte',
         snackPosition: SnackPosition.BOTTOM,
@@ -146,14 +147,14 @@ class NotificationController extends GetxController {
 
       _preferences.value = newPreferences;
 
-      Get.snackbar(
+      safeSnackbar(
         'Préférences mises à jour',
         'Vos préférences de notification ont été sauvegardées',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
       print('❌ [NOTIFICATION_CONTROLLER] Erreur lors de la mise à jour des préférences: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de sauvegarder les préférences',
         snackPosition: SnackPosition.BOTTOM,
@@ -175,7 +176,7 @@ class NotificationController extends GetxController {
 
     // Vérifier les permissions
     if (!['admin', 'pdg'].contains(currentUser.role)) {
-      Get.snackbar(
+      safeSnackbar(
         'Accès refusé',
         'Vous n\'avez pas les permissions pour créer des alertes',
         snackPosition: SnackPosition.BOTTOM,
@@ -184,7 +185,7 @@ class NotificationController extends GetxController {
     }
 
     if (title.trim().isEmpty || message.trim().isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Veuillez remplir tous les champs obligatoires',
         snackPosition: SnackPosition.BOTTOM,
@@ -206,14 +207,14 @@ class NotificationController extends GetxController {
 
       await _loadUserAlerts(); // Recharger les alertes
 
-      Get.snackbar(
+      safeSnackbar(
         'Alerte créée',
         'L\'alerte a été créée et les notifications ont été envoyées',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
       print('❌ [NOTIFICATION_CONTROLLER] Erreur lors de la création de l\'alerte: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de créer l\'alerte',
         snackPosition: SnackPosition.BOTTOM,

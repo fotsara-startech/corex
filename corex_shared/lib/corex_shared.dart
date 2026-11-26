@@ -17,6 +17,7 @@ export 'models/devis_model.dart';
 export 'models/course_model.dart';
 export 'models/demande_course_model.dart';
 export 'models/demande_colis_model.dart';
+export 'models/stats_periode_model.dart';
 
 // Repositories
 export 'repositories/local_colis_repository.dart';
@@ -47,6 +48,7 @@ export 'services/ticket_service_simple.dart';
 export 'services/ticket_service_optimized.dart';
 export 'services/ticket_print_service.dart';
 export 'services/demande_service.dart';
+export 'services/stats_service.dart';
 
 // Controllers
 export 'controllers/auth_controller.dart';
@@ -75,3 +77,6 @@ export 'constants/statuts_colis.dart';
 // Utils
 export 'utils/date_formatter.dart';
 export 'utils/validators.dart';
+export 'utils/marge_calculator.dart';
+export 'utils/app_permissions.dart';
+export 'utils/safe_snackbar.dart';

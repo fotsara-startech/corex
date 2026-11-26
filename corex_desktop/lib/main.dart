@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:corex_shared/corex_shared.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive_flutter/hive_flutter.dart';
@@ -89,6 +90,19 @@ Future<void> _initializeFirebase() async {
       } else {
         throw e;
       }
+    }
+
+    // Cache local Firestore : indispensable pour le quota de lectures.
+    // Sans ce reglage, chaque .get() repart systematiquement au serveur et
+    // est facture, meme pour des donnees qui n'ont pas bouge.
+    try {
+      FirebaseFirestore.instance.settings = const Settings(
+        persistenceEnabled: !kIsWeb,
+        cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+      );
+      print('✅ [COREX] Cache Firestore active');
+    } catch (e) {
+      print('⚠️ [COREX] Cache Firestore non configurable: $e');
     }
 
     // Attendre un peu pour que Firebase Auth soit prêt
@@ -185,30 +199,42 @@ Future<void> _initializeServices() async {
     await _safeInitialize('DevisService', () async => Get.put(DevisService(), permanent: true));
     await _safeInitialize('SyncService', () async => Get.put(SyncService(), permanent: true));
 
-    // Controllers avec gestion d'erreurs individuelle
+    // ------------------------------------------------------------------
+    // Controllers : TOUS en lazyPut.
+    //
+    // Chaque controller lit une collection entiere dans son onInit().
+    // Les instancier au demarrage revenait donc a lire colis + clients +
+    // users + livraisons + zones + agences + courses + transactions +
+    // devis + retours + demandes A CHAQUE LANCEMENT, avant meme le login.
+    //
+    // Avec lazyPut, un controller n'est construit (et ne lit) qu'au moment
+    // ou un ecran fait Get.find() dessus. Les ecrans qui font deja un
+    // Get.put() defensif continuent de fonctionner a l'identique.
+    //
+    // Seul AuthController reste eager : il restaure la session au demarrage
+    // et ne lit qu'un document (celui de l'utilisateur connecte).
+    // ------------------------------------------------------------------
     await _safeInitialize('AuthController', () async => Get.put(AuthController(), permanent: true));
-    await _safeInitialize('DemandeController', () async => Get.put(DemandeController(), permanent: true));
-    await _safeInitialize('TransactionController', () async => Get.put(TransactionController(), permanent: true));
-    await _safeInitialize('ColisController', () async => Get.put(ColisController(), permanent: true));
-    await _safeInitialize('ClientController', () async => Get.put(ClientController(), permanent: true));
-    await _safeInitialize('UserController', () async => Get.put(UserController(), permanent: true));
-    await _safeInitialize('LivraisonController', () async => Get.put(LivraisonController(), permanent: true));
-    await _safeInitialize('ZoneController', () async => Get.put(ZoneController(), permanent: true));
-    await _safeInitialize('AgenceController', () async => Get.put(AgenceController(), permanent: true));
-    await _safeInitialize('CourseController', () async => Get.put(CourseController(), permanent: true));
-    // AgenceTransportController dépend de AgenceTransportService — lazyPut
-    Get.lazyPut<AgenceTransportController>(() => AgenceTransportController(), fenix: true);
-    await _safeInitialize('DashboardController', () async => Get.put(DashboardController(), permanent: true));
-    // NotificationController dépend de NotificationService — lazyPut
-    Get.lazyPut<NotificationController>(() => NotificationController(), fenix: true);
-    await _safeInitialize('PdgDashboardController', () async => Get.put(PdgDashboardController(), permanent: true));
-    // RetourController dépend de AuthController — initialiser après
-    await _safeInitialize('RetourController', () async => Get.put(RetourController(), permanent: true));
-    await _safeInitialize('StockageController', () async => Get.put(StockageController(), permanent: true));
-    await _safeInitialize('DevisController', () async => Get.put(DevisController(), permanent: true));
-    await _safeInitialize('SuiviController', () async => Get.put(SuiviController(), permanent: true));
 
-    print('✅ [COREX] Services et controllers initialisés avec succès');
+    Get.lazyPut<DemandeController>(() => DemandeController(), fenix: true);
+    Get.lazyPut<TransactionController>(() => TransactionController(), fenix: true);
+    Get.lazyPut<ColisController>(() => ColisController(), fenix: true);
+    Get.lazyPut<ClientController>(() => ClientController(), fenix: true);
+    Get.lazyPut<UserController>(() => UserController(), fenix: true);
+    Get.lazyPut<LivraisonController>(() => LivraisonController(), fenix: true);
+    Get.lazyPut<ZoneController>(() => ZoneController(), fenix: true);
+    Get.lazyPut<AgenceController>(() => AgenceController(), fenix: true);
+    Get.lazyPut<CourseController>(() => CourseController(), fenix: true);
+    Get.lazyPut<AgenceTransportController>(() => AgenceTransportController(), fenix: true);
+    Get.lazyPut<DashboardController>(() => DashboardController(), fenix: true);
+    Get.lazyPut<NotificationController>(() => NotificationController(), fenix: true);
+    Get.lazyPut<PdgDashboardController>(() => PdgDashboardController(), fenix: true);
+    Get.lazyPut<RetourController>(() => RetourController(), fenix: true);
+    Get.lazyPut<StockageController>(() => StockageController(), fenix: true);
+    Get.lazyPut<DevisController>(() => DevisController(), fenix: true);
+    Get.lazyPut<SuiviController>(() => SuiviController(), fenix: true);
+
+    print('✅ [COREX] Services initialisés, controllers en chargement différé');
 
     // Vérifier que les services essentiels sont bien enregistrés
     print('🔍 [COREX] Vérification des services essentiels...');
@@ -217,7 +243,6 @@ Future<void> _initializeServices() async {
     print('   - LivraisonService: ${Get.isRegistered<LivraisonService>() ? "✅" : "❌"}');
     print('   - UserService: ${Get.isRegistered<UserService>() ? "✅" : "❌"}');
     print('   - AgenceService: ${Get.isRegistered<AgenceService>() ? "✅" : "❌"}');
-    print('   - PdgDashboardController: ${Get.isRegistered<PdgDashboardController>() ? "✅" : "❌"}');
   } catch (e) {
     print('❌ [COREX] Erreur initialisation services: $e');
     // Ne pas bloquer l'application, certains services peuvent être indisponibles
@@ -261,22 +286,16 @@ Future<void> _ensureEssentialServices() async {
       }
     }
 
-    // Vérifier et initialiser les contrôleurs essentiels
-    final essentialControllers = [
-      () => !Get.isRegistered<AuthController>() ? Get.put(AuthController(), permanent: true) : null,
-      () => !Get.isRegistered<ColisController>() ? Get.put(ColisController(), permanent: true) : null,
-      () => !Get.isRegistered<DevisController>() ? Get.put(DevisController(), permanent: true) : null,
-      () => !Get.isRegistered<UserController>() ? Get.put(UserController(), permanent: true) : null,
-      () => !Get.isRegistered<ClientController>() ? Get.put(ClientController(), permanent: true) : null,
-      () => !Get.isRegistered<CourseController>() ? Get.put(CourseController(), permanent: true) : null,
-    ];
-
-    for (var controllerInit in essentialControllers) {
-      try {
-        await controllerInit();
-      } catch (e) {
-        print('⚠️ [COREX] Erreur controller essentiel: $e');
+    // Seul AuthController est requis avant le login. Les autres controllers
+    // sont volontairement laisses en lazyPut (voir _initializeServices) :
+    // les instancier ici relancerait une lecture complete de chaque
+    // collection a chaque demarrage.
+    try {
+      if (!Get.isRegistered<AuthController>()) {
+        Get.put(AuthController(), permanent: true);
       }
+    } catch (e) {
+      print('⚠️ [COREX] Erreur controller essentiel: $e');
     }
 
     print('✅ [COREX] Services essentiels vérifiés');

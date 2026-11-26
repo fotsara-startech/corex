@@ -25,12 +25,12 @@ class _AttribuerCourseScreenState extends State<AttribuerCourseScreen> {
   }
 
   List<UserModel> get _coursiers {
-    return _userController.usersList.where((user) => user.role == 'coursier' && user.isActive).toList();
+    return _userController.usersList.where((user) => (user.role == 'coursier' || user.role == 'chef_coursier') && user.isActive).toList();
   }
 
   Future<void> _attribuer() async {
     if (_selectedCoursier == null) {
-      Get.snackbar('Erreur', 'Veuillez sélectionner un coursier');
+      safeSnackbar('Erreur', 'Veuillez sélectionner un coursier');
       return;
     }
 

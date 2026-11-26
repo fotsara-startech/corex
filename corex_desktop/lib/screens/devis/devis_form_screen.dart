@@ -6,6 +6,7 @@ import 'package:corex_shared/models/devis_model.dart';
 import 'package:corex_shared/models/client_model.dart';
 import 'package:corex_shared/services/client_service.dart';
 import 'package:intl/intl.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class DevisFormScreen extends StatefulWidget {
   final DevisModel? devis; // null = création, non-null = édition
@@ -56,7 +57,7 @@ class _DevisFormScreenState extends State<DevisFormScreen> {
 
   void _supprimerLigne(int index) {
     if (_lignes.length <= 1) {
-      Get.snackbar('Info', 'Le devis doit avoir au moins une ligne');
+      safeSnackbar('Info', 'Le devis doit avoir au moins une ligne');
       return;
     }
     setState(() {
@@ -68,7 +69,7 @@ class _DevisFormScreenState extends State<DevisFormScreen> {
   Future<void> _sauvegarder() async {
     if (!_formKey.currentState!.validate()) return;
     if (_lignes.any((l) => l.designation.trim().isEmpty)) {
-      Get.snackbar('Erreur', 'Toutes les lignes doivent avoir une désignation');
+      safeSnackbar('Erreur', 'Toutes les lignes doivent avoir une désignation');
       return;
     }
 

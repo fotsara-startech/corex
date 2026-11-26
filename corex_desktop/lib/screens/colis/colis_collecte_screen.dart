@@ -111,7 +111,7 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) {
       if (mounted) {
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Veuillez remplir tous les champs obligatoires',
           snackPosition: SnackPosition.BOTTOM,
@@ -130,7 +130,7 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
       // Vérifier que l'utilisateur a une agence
       if (user.agenceId == null || user.agenceId!.isEmpty) {
         if (mounted) {
-          Get.snackbar(
+          safeSnackbar(
             'Erreur',
             'Vous devez être assigné à une agence pour collecter des colis',
             snackPosition: SnackPosition.BOTTOM,
@@ -149,7 +149,7 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
       // Générer le numéro de suivi local pour garantir la création
       if (!Get.isRegistered<LocalColisRepository>()) {
         if (mounted) {
-          Get.snackbar(
+          safeSnackbar(
             'Erreur',
             'Service de stockage local non disponible',
             backgroundColor: Colors.red,
@@ -240,7 +240,7 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
         // Attendre un peu avant d'afficher le snackbar pour éviter les conflits
         Future.delayed(const Duration(milliseconds: 300), () {
           if (mounted) {
-            Get.snackbar(
+            safeSnackbar(
               'Succès',
               isPendingSync
                   ? 'Colis collecté en mode hors ligne.\nNuméro local: $numeroSuivi\nSera synchronisé automatiquement au retour en ligne.'
@@ -255,7 +255,7 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
       print('❌ [COLLECTE] Erreur: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Impossible de créer le colis: $e',
           snackPosition: SnackPosition.BOTTOM,
@@ -287,6 +287,10 @@ class _ColisCollecteScreenState extends State<ColisCollecteScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: const Text('Collecte de Colis'),
         actions: [
           IconButton(

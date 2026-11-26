@@ -1,8 +1,8 @@
-import 'package:flutter/scheduler.dart';
 import 'package:get/get.dart';
 import '../models/user_model.dart';
 import '../services/user_service.dart';
 import '../services/auth_service.dart';
+import '../utils/safe_snackbar.dart';
 
 class UserController extends GetxController {
   late final UserService _userService;
@@ -43,6 +43,15 @@ class UserController extends GetxController {
   final RxList<UserModel> _allUsers = <UserModel>[].obs;
 
   Future<void> loadUsers() async {
+    // Inutile d'interroger Firestore tant que personne n'est connecte : les
+    // regles de securite refusent la lecture et on remonte une fausse erreur
+    // au demarrage de l'application.
+    if (_authService.currentFirebaseUser == null) {
+      _allUsers.clear();
+      usersList.clear();
+      return;
+    }
+
     isLoading.value = true;
     try {
       print('📋 [USER_CONTROLLER] Chargement des utilisateurs...');
@@ -51,7 +60,7 @@ class UserController extends GetxController {
       print('✅ [USER_CONTROLLER] ${_allUsers.length} utilisateurs chargés');
     } catch (e) {
       print('❌ [USER_CONTROLLER] Erreur: $e');
-      _safeSnackbar('Erreur', 'Impossible de charger les utilisateurs');
+      safeSnackbar('Erreur', 'Impossible de charger les utilisateurs');
     } finally {
       isLoading.value = false;
     }
@@ -104,12 +113,12 @@ class UserController extends GetxController {
         role: role,
         agenceId: agenceId,
       );
-      _safeSnackbar('Succès', 'Utilisateur créé avec succès');
+      safeSnackbar('Succès', 'Utilisateur créé avec succès');
       await loadUsers();
       return true;
     } catch (e) {
       print('❌ [USER_CONTROLLER] Erreur création: $e');
-      _safeSnackbar('Erreur', 'Impossible de créer l\'utilisateur: $e');
+      safeSnackbar('Erreur', 'Impossible de créer l\'utilisateur: $e');
       return false;
     }
   }
@@ -121,12 +130,12 @@ class UserController extends GetxController {
     try {
       print('📝 [USER_CONTROLLER] Mise à jour utilisateur: $userId');
       await _userService.updateUser(userId, data);
-      _safeSnackbar('Succès', 'Utilisateur mis à jour');
+      safeSnackbar('Succès', 'Utilisateur mis à jour');
       await loadUsers();
       return true;
     } catch (e) {
       print('❌ [USER_CONTROLLER] Erreur mise à jour: $e');
-      _safeSnackbar('Erreur', 'Impossible de mettre à jour l\'utilisateur');
+      safeSnackbar('Erreur', 'Impossible de mettre à jour l\'utilisateur');
       return false;
     }
   }
@@ -136,11 +145,11 @@ class UserController extends GetxController {
       final newStatus = !user.isActive;
       print('🔄 [USER_CONTROLLER] Changement statut: ${user.email} -> $newStatus');
       await _userService.toggleUserStatus(user.id, newStatus);
-      _safeSnackbar('Succès', newStatus ? 'Utilisateur activé' : 'Utilisateur désactivé');
+      safeSnackbar('Succès', newStatus ? 'Utilisateur activé' : 'Utilisateur désactivé');
       await loadUsers();
     } catch (e) {
       print('❌ [USER_CONTROLLER] Erreur changement statut: $e');
-      _safeSnackbar('Erreur', 'Impossible de modifier le statut');
+      safeSnackbar('Erreur', 'Impossible de modifier le statut');
     }
   }
 
@@ -148,11 +157,11 @@ class UserController extends GetxController {
     try {
       print('🗑️ [USER_CONTROLLER] Suppression utilisateur: ${user.email}');
       await _userService.deleteUser(user.id);
-      _safeSnackbar('Succès', 'Utilisateur supprimé');
+      safeSnackbar('Succès', 'Utilisateur supprimé');
       await loadUsers();
     } catch (e) {
       print('❌ [USER_CONTROLLER] Erreur suppression: $e');
-      _safeSnackbar('Erreur', 'Impossible de supprimer l\'utilisateur');
+      safeSnackbar('Erreur', 'Impossible de supprimer l\'utilisateur');
     }
   }
 
@@ -163,16 +172,5 @@ class UserController extends GetxController {
 
   void clearSelection() {
     selectedUser.value = null;
-  }
-
-  /// Affiche un snackbar de manière sécurisée, même si l'overlay n'est pas encore prêt.
-  void _safeSnackbar(String title, String message) {
-    if (Get.isOverlaysOpen || Get.context != null) {
-      Get.snackbar(title, message, snackPosition: SnackPosition.BOTTOM);
-    } else {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        Get.snackbar(title, message, snackPosition: SnackPosition.BOTTOM);
-      });
-    }
   }
 }

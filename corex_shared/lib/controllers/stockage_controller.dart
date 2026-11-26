@@ -6,6 +6,7 @@ import '../models/client_model.dart';
 import '../services/stockage_service.dart';
 import '../services/client_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class StockageController extends GetxController {
   late final StockageService _stockageService;
@@ -109,7 +110,7 @@ class StockageController extends GetxController {
     } catch (e, stackTrace) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur chargement clients: $e');
       print('📍 [STACKTRACE] $stackTrace');
-      Get.snackbar('Erreur', 'Impossible de charger les clients: $e');
+      safeSnackbar('Erreur', 'Impossible de charger les clients: $e');
     } finally {
       isLoading.value = false;
       print('🏁 [STOCKAGE_CONTROLLER] Fin chargement (isLoading: ${isLoading.value})');
@@ -134,11 +135,11 @@ class StockageController extends GetxController {
       );
       // Ajouter immédiatement le client à la liste locale
       clientsStockeurs.insert(0, newClient);
-      Get.snackbar('Succès', 'Client stockeur enregistré');
+      safeSnackbar('Succès', 'Client stockeur enregistré');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur création client: $e');
-      Get.snackbar('Erreur', 'Impossible de créer le client');
+      safeSnackbar('Erreur', 'Impossible de créer le client');
       return false;
     }
   }
@@ -186,7 +187,7 @@ class StockageController extends GetxController {
       });
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur chargement dépôts: $e');
-      Get.snackbar('Erreur', 'Impossible de charger les dépôts');
+      safeSnackbar('Erreur', 'Impossible de charger les dépôts');
     } finally {
       isLoading.value = false;
     }
@@ -205,11 +206,11 @@ class StockageController extends GetxController {
   Future<bool> createDepot(DepotModel depot) async {
     try {
       await _stockageService.createDepot(depot);
-      Get.snackbar('Succès', 'Dépôt enregistré avec succès');
+      safeSnackbar('Succès', 'Dépôt enregistré avec succès');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur création dépôt: $e');
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer le dépôt');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer le dépôt');
       return false;
     }
   }
@@ -217,11 +218,11 @@ class StockageController extends GetxController {
   Future<bool> updateDepot(String depotId, Map<String, dynamic> data) async {
     try {
       await _stockageService.updateDepot(depotId, data);
-      Get.snackbar('Succès', 'Dépôt mis à jour');
+      safeSnackbar('Succès', 'Dépôt mis à jour');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur mise à jour dépôt: $e');
-      Get.snackbar('Erreur', 'Impossible de mettre à jour le dépôt');
+      safeSnackbar('Erreur', 'Impossible de mettre à jour le dépôt');
       return false;
     }
   }
@@ -278,7 +279,7 @@ class StockageController extends GetxController {
       final user = authController.currentUser.value;
 
       if (user == null || user.agenceId == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return false;
       }
 
@@ -294,11 +295,11 @@ class StockageController extends GetxController {
       // Recharger le dépôt pour avoir les quantités à jour
       await reloadSelectedDepot();
 
-      Get.snackbar('Succès', 'Retrait enregistré avec succès');
+      safeSnackbar('Succès', 'Retrait enregistré avec succès');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur création retrait: $e');
-      Get.snackbar('Erreur', 'Impossible d\'enregistrer le retrait');
+      safeSnackbar('Erreur', 'Impossible d\'enregistrer le retrait');
       return false;
     }
   }
@@ -306,10 +307,10 @@ class StockageController extends GetxController {
   Future<bool> deleteDepot(String depotId) async {
     try {
       await _stockageService.deleteDepot(depotId);
-      Get.snackbar('Succès', 'Dépôt supprimé');
+      safeSnackbar('Succès', 'Dépôt supprimé');
       return true;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de supprimer le dépôt');
+      safeSnackbar('Erreur', 'Impossible de supprimer le dépôt');
       return false;
     }
   }
@@ -317,10 +318,10 @@ class StockageController extends GetxController {
   Future<bool> deleteMouvement(String mouvementId) async {
     try {
       await _stockageService.deleteMouvement(mouvementId);
-      Get.snackbar('Succès', 'Mouvement supprimé');
+      safeSnackbar('Succès', 'Mouvement supprimé');
       return true;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de supprimer le mouvement');
+      safeSnackbar('Erreur', 'Impossible de supprimer le mouvement');
       return false;
     }
   }
@@ -365,7 +366,7 @@ class StockageController extends GetxController {
       final user = authController.currentUser.value;
 
       if (user == null || user.agenceId == null) {
-        Get.snackbar('Erreur', 'Utilisateur non connecté');
+        safeSnackbar('Erreur', 'Utilisateur non connecté');
         return false;
       }
 
@@ -389,11 +390,11 @@ class StockageController extends GetxController {
       );
 
       await _stockageService.createFacture(facture);
-      Get.snackbar('Succès', 'Facture générée: $numeroFacture');
+      safeSnackbar('Succès', 'Facture générée: $numeroFacture');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur génération facture: $e');
-      Get.snackbar('Erreur', 'Impossible de générer la facture');
+      safeSnackbar('Erreur', 'Impossible de générer la facture');
       return false;
     }
   }
@@ -409,11 +410,11 @@ class StockageController extends GetxController {
         'transactionId': transactionId,
       });
 
-      Get.snackbar('Succès', 'Facture marquée comme payée');
+      safeSnackbar('Succès', 'Facture marquée comme payée');
       return true;
     } catch (e) {
       print('❌ [STOCKAGE_CONTROLLER] Erreur paiement facture: $e');
-      Get.snackbar('Erreur', 'Impossible de marquer la facture comme payée');
+      safeSnackbar('Erreur', 'Impossible de marquer la facture comme payée');
       return false;
     }
   }

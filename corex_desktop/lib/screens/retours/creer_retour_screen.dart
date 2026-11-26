@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:corex_shared/controllers/retour_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class CreerRetourScreen extends StatefulWidget {
   const CreerRetourScreen({Key? key}) : super(key: key);
@@ -25,7 +26,7 @@ class _CreerRetourScreenState extends State<CreerRetourScreen> {
 
   Future<void> _rechercherColis() async {
     if (_numeroSuiviController.text.trim().isEmpty) {
-      Get.snackbar('Erreur', 'Veuillez saisir un numéro de suivi');
+      safeSnackbar('Erreur', 'Veuillez saisir un numéro de suivi');
       return;
     }
 
@@ -34,7 +35,7 @@ class _CreerRetourScreenState extends State<CreerRetourScreen> {
 
   Future<void> _creerRetour() async {
     if (_retourController.selectedColis.value == null) {
-      Get.snackbar('Erreur', 'Veuillez d\'abord rechercher un colis');
+      safeSnackbar('Erreur', 'Veuillez d\'abord rechercher un colis');
       return;
     }
 

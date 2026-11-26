@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:corex_shared/controllers/stockage_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/client_model.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class CreateClientStockeurScreen extends StatefulWidget {
   const CreateClientStockeurScreen({Key? key}) : super(key: key);
@@ -60,7 +61,7 @@ class _CreateClientStockeurScreenState extends State<CreateClientStockeurScreen>
     _villeController.text = client.ville;
     _quartierController.text = client.quartier ?? '';
 
-    Get.snackbar(
+    safeSnackbar(
       'Client trouvé',
       'Les informations ont été remplies automatiquement',
       backgroundColor: Colors.green,
@@ -77,7 +78,7 @@ class _CreateClientStockeurScreenState extends State<CreateClientStockeurScreen>
     final user = authController.currentUser.value;
 
     if (user == null || user.agenceId == null) {
-      Get.snackbar('Erreur', 'Utilisateur non connecté');
+      safeSnackbar('Erreur', 'Utilisateur non connecté');
       setState(() => _isLoading = false);
       return;
     }

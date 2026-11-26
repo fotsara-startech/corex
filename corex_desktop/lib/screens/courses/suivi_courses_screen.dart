@@ -89,14 +89,24 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
   }
 
   List<UserModel> get _coursiers {
-    return _userController?.usersList.where((user) => user.role == 'coursier').toList() ?? [];
+    return _userController?.usersList.where((user) => user.role == 'coursier' || user.role == 'chef_coursier').toList() ?? [];
+  }
+
+  Future<String> _getCreatorName(String createdById) async {
+    try {
+      final userService = Get.find<UserService>();
+      final user = await userService.getUserById(createdById);
+      return user?.nomComplet ?? 'Inconnu';
+    } catch (e) {
+      return '';
+    }
   }
 
   Future<void> _exporterExcel() async {
     final courses = _courseController?.filteredCourses ?? [];
 
     if (courses.isEmpty) {
-      Get.snackbar(
+      safeSnackbar(
         'Aucune donnée',
         'Aucune tâche à exporter',
         backgroundColor: Colors.orange,
@@ -182,14 +192,14 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
           anchor.click();
           html.Url.revokeObjectUrl(url);
 
-          Get.snackbar(
+          safeSnackbar(
             'Succès',
             'Export Excel téléchargé (${courses.length} tâches)',
             backgroundColor: Colors.green,
             colorText: Colors.white,
           );
         } catch (e) {
-          Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+          safeSnackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
         }
       } else {
         try {
@@ -198,18 +208,18 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
           await file.writeAsBytes(bytes);
           await Share.shareXFiles([XFile(file.path)], subject: filename);
 
-          Get.snackbar(
+          safeSnackbar(
             'Succès',
             'Export Excel créé (${courses.length} tâches)',
             backgroundColor: Colors.green,
             colorText: Colors.white,
           );
         } catch (e) {
-          Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+          safeSnackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
         }
       }
     } catch (e) {
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Erreur lors de l\'export: $e',
         backgroundColor: Colors.red,
@@ -224,6 +234,10 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
     if (_courseController == null || _userController == null) {
       return Scaffold(
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
           title: const Text('Suivi des Tâches'),
           backgroundColor: CorexTheme.primaryGreen,
         ),
@@ -242,6 +256,10 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: const Text('Suivi des Tâches'),
         backgroundColor: CorexTheme.primaryGreen,
         actions: [
@@ -488,6 +506,19 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
               const SizedBox(height: 8),
               if (course.coursierNom != null) _buildInfoRow(Icons.person_pin, 'Commissionnaire', course.coursierNom!),
               const SizedBox(height: 8),
+              if (course.createdBy.isNotEmpty)
+                FutureBuilder<String>(
+                  future: _getCreatorName(course.createdBy),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _buildInfoRow(Icons.person_add, 'Créée par', snapshot.data!),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
               Row(
                 children: [
                   Expanded(

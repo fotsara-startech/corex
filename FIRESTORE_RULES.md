@@ -25,16 +25,32 @@ service cloud.firestore {
     }
     
     // Fonction helper pour vérifier si l'utilisateur est actif
+    // Tolérant comme le code client (voir UserModel.fromFirestore) :
+    // certains documents stockent isActive en string ('true'/'false') au
+    // lieu d'un booléen, et un champ absent est considéré actif par défaut.
+    // Un accès direct à .isActive lève une erreur si le champ est absent,
+    // donc on passe par get() avec une valeur par défaut.
     function isActive() {
-      return isSignedIn() && getUserData().isActive == true;
+      return isSignedIn() && (
+        getUserData().get('isActive', true) == true ||
+        getUserData().get('isActive', true) == 'true'
+      );
     }
     
     // Collection users
     match /users/{userId} {
-      // Lecture : utilisateur lui-même ou admin
+      // Lecture : soi-même, un admin, ou tout utilisateur actif
+      // (nécessaire pour afficher les noms des commerciaux, agents,
+      // coursiers, etc. dans les écrans de suivi, l'attribution de
+      // livraisons/courses, l'historique des transactions, les exports...)
+      // Le cas "soi-même" est vérifié en premier et ne dépend pas de
+      // isActive() : ça garantit qu'un compte ne peut jamais se retrouver
+      // bloqué à la lecture de son propre profil (ex: si son champ
+      // isActive est absent ou stocké dans un type inattendu).
       allow read: if isSignedIn() && (
-        request.auth.uid == userId || 
-        hasRole('admin')
+        request.auth.uid == userId ||
+        hasRole('admin') ||
+        isActive()
       );
       
       // Écriture : admin uniquement
@@ -178,7 +194,7 @@ service cloud.firestore {
 
 ### Collections Spéciales
 
-- **users** : Seul l'admin peut créer/modifier des utilisateurs
+- **users** : Lecture ouverte à tout utilisateur actif (affichage des noms) ; seul l'admin peut créer/modifier des utilisateurs
 - **agences** : Seul l'admin peut gérer les agences
 - **counters** : Tous peuvent écrire (pour l'auto-incrémentation des numéros de suivi)
 

@@ -210,6 +210,11 @@ class _CommercialDashboardScreenState extends State<CommercialDashboardScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
+                  AppConstants.roleLabel(user?.role),
+                  style: const TextStyle(color: Color(0xFF2E7D32), fontSize: 11, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
                   DateFormat('EEE dd MMM yyyy', 'fr_FR').format(DateTime.now()),
                   style: const TextStyle(color: Colors.grey, fontSize: 11),
                   overflow: TextOverflow.ellipsis,

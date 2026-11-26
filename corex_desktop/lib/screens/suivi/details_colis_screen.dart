@@ -11,6 +11,7 @@ import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/services/ticket_print_service.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class DetailsColisScreen extends StatelessWidget {
   const DetailsColisScreen({super.key});
@@ -176,9 +177,15 @@ class DetailsColisScreen extends StatelessWidget {
             ),
             children: [
               if (colis.fraisLivraison > 0) _buildInfoRow('Frais de livraison', '${colis.fraisLivraison.toStringAsFixed(0)} FCFA'),
-              if (colis.fraisCollecte > 0) _buildInfoRow('Frais de collecte', '${colis.fraisCollecte.toStringAsFixed(0)} FCFA'),
+              if (colis.fraisCollecte > 0)
+                _buildInfoRow(
+                  colis.isAgenceTransport ? 'Frais d\'expédition (agence)' : 'Frais de collecte (vendeur)',
+                  '${colis.isAgenceTransport ? '- ' : ''}${colis.fraisCollecte.toStringAsFixed(0)} FCFA',
+                  valueColor: colis.isAgenceTransport ? Colors.red : null,
+                ),
               if (colis.commissionVente > 0) _buildInfoRow('Commission vente', '${colis.commissionVente.toStringAsFixed(0)} FCFA'),
-              _buildInfoRow('Total', '${colis.montantTarif.toStringAsFixed(0)} FCFA'),
+              if (colis.isAgenceTransport) _buildInfoRow('Versé par le client', '${colis.montantClient.toStringAsFixed(0)} FCFA'),
+              _buildInfoRow(colis.isAgenceTransport ? 'Marge COREX' : 'Total', '${colis.montantTarif.toStringAsFixed(0)} FCFA'),
               if (colis.montantDejaPaye > 0 && !colis.isPaye) _buildInfoRow('Déjà payé', '${colis.montantDejaPaye.toStringAsFixed(0)} FCFA', valueColor: Colors.green),
               if (!colis.isPaye && colis.resteAPayer > 0) _buildInfoRow('Reste à payer', '${colis.resteAPayer.toStringAsFixed(0)} FCFA', valueColor: Colors.red),
               _buildInfoRow(
@@ -440,7 +447,15 @@ class DetailsColisScreen extends StatelessWidget {
     final fraisCollecteCtrl = TextEditingController(text: colis.fraisCollecte.toStringAsFixed(0));
     final commissionVenteCtrl = TextEditingController(text: colis.commissionVente.toStringAsFixed(0));
 
-    double calcTotal() => (double.tryParse(fraisLivraisonCtrl.text) ?? 0) + (double.tryParse(fraisCollecteCtrl.text) ?? 0) + (double.tryParse(commissionVenteCtrl.text) ?? 0);
+    // En mode agence de transport les frais d'expédition sont une dépense COREX
+    // et se déduisent, alors qu'ailleurs ils sont de l'argent du vendeur qui
+    // transite par la caisse et s'additionnent. Même règle qu'à l'enregistrement.
+    double calcTotal() {
+      final livraison = double.tryParse(fraisLivraisonCtrl.text) ?? 0;
+      final collecte = double.tryParse(fraisCollecteCtrl.text) ?? 0;
+      final commission = double.tryParse(commissionVenteCtrl.text) ?? 0;
+      return colis.isAgenceTransport ? livraison - collecte + commission : livraison + collecte + commission;
+    }
 
     Get.dialog(StatefulBuilder(builder: (ctx, setDialogState) {
       void recalc() => setDialogState(() {});
@@ -496,7 +511,7 @@ class DetailsColisScreen extends StatelessWidget {
                 controller: fraisCollecteCtrl,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Montant collecté vendeur (FCFA)',
+                  labelText: colis.isAgenceTransport ? 'Frais d\'expédition agence (FCFA)' : 'Montant collecté vendeur (FCFA)',
                   prefixIcon: const Icon(Icons.swap_horiz),
                   labelStyle: TextStyle(color: Colors.orange.shade700),
                   border: const OutlineInputBorder(),
@@ -520,7 +535,7 @@ class DetailsColisScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Nouveau total:', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(colis.isAgenceTransport ? 'Nouvelle marge COREX:' : 'Nouveau total:', style: const TextStyle(fontWeight: FontWeight.bold)),
                     Text('${calcTotal().toStringAsFixed(0)} FCFA', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF4CAF50))),
                   ],
                 ),
@@ -562,7 +577,8 @@ class DetailsColisScreen extends StatelessWidget {
       final colisService = Get.find<ColisService>();
       final authController = Get.find<AuthController>();
       final user = authController.currentUser.value!;
-      final nouveauTotal = fraisLivraison + fraisCollecte + commissionVente;
+      final nouveauTotal =
+          colis.isAgenceTransport ? fraisLivraison - fraisCollecte + commissionVente : fraisLivraison + fraisCollecte + commissionVente;
 
       await colisService.updateColis(colis.id, {
         'fraisLivraison': fraisLivraison,
@@ -582,8 +598,8 @@ class DetailsColisScreen extends StatelessWidget {
           });
         } else if (diff < 0) {
           // Montant diminué → ajustement en caisse (remboursement de la partie COREX)
-          final ancienCorex = colis.fraisLivraison + colis.commissionVente;
-          final nouveauCorex = fraisLivraison + commissionVente;
+          final ancienCorex = colis.margeCorex;
+          final nouveauCorex = colis.isAgenceTransport ? nouveauTotal : fraisLivraison + commissionVente;
           final diffCorex = nouveauCorex - ancienCorex;
           if (diffCorex < 0) {
             if (!Get.isRegistered<TransactionService>()) Get.put(TransactionService(), permanent: true);
@@ -603,14 +619,14 @@ class DetailsColisScreen extends StatelessWidget {
         }
       }
 
-      Get.snackbar('Succès', 'Frais mis à jour', backgroundColor: const Color(0xFF4CAF50), colorText: Colors.white);
+      safeSnackbar('Succès', 'Frais mis à jour', backgroundColor: const Color(0xFF4CAF50), colorText: Colors.white);
 
       // Recharger et mettre à jour selectedColis pour rafraîchir l'affichage
       await controller.loadColis();
       final updated = controller.colisList.firstWhereOrNull((c) => c.id == colis.id);
       if (updated != null) controller.selectedColis.value = updated;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de modifier les frais: $e', backgroundColor: Colors.red, colorText: Colors.white);
+      safeSnackbar('Erreur', 'Impossible de modifier les frais: $e', backgroundColor: Colors.red, colorText: Colors.white);
     }
   }
 
@@ -618,7 +634,7 @@ class DetailsColisScreen extends StatelessWidget {
     try {
       final isAvailable = await TicketPrintService.isAvailable();
       if (!isAvailable) {
-        Get.snackbar('Impression non disponible', 'L\'impression n\'est pas disponible sur cette plateforme', backgroundColor: Colors.orange, colorText: Colors.white);
+        safeSnackbar('Impression non disponible', 'L\'impression n\'est pas disponible sur cette plateforme', backgroundColor: Colors.orange, colorText: Colors.white);
         return;
       }
 
@@ -634,7 +650,7 @@ class DetailsColisScreen extends StatelessWidget {
 
       await TicketPrintService.printTicket(colis: colis, agence: agence);
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible d\'imprimer le reçu: $e', backgroundColor: Colors.red, colorText: Colors.white);
+      safeSnackbar('Erreur', 'Impossible d\'imprimer le reçu: $e', backgroundColor: Colors.red, colorText: Colors.white);
     }
   }
 
@@ -806,7 +822,7 @@ class DetailsColisScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () async {
               if (selectedStatut == null) {
-                Get.snackbar('Erreur', 'Veuillez sélectionner un statut');
+                safeSnackbar('Erreur', 'Veuillez sélectionner un statut');
                 return;
               }
 

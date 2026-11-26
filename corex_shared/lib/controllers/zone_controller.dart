@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../models/zone_model.dart';
 import '../services/zone_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class ZoneController extends GetxController {
   late final ZoneService _zoneService;
@@ -52,7 +53,7 @@ class ZoneController extends GetxController {
       print('✅ [ZONE_CONTROLLER] ${_allZones.length} zones chargées');
     } catch (e) {
       print('❌ [ZONE_CONTROLLER] Erreur: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger les zones',
         snackPosition: SnackPosition.BOTTOM,
@@ -86,7 +87,7 @@ class ZoneController extends GetxController {
     try {
       print('➕ [ZONE_CONTROLLER] Création zone: ${zone.nom}');
       await _zoneService.createZone(zone);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Zone créée avec succès',
         snackPosition: SnackPosition.BOTTOM,
@@ -95,7 +96,7 @@ class ZoneController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [ZONE_CONTROLLER] Erreur création: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de créer la zone: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -108,7 +109,7 @@ class ZoneController extends GetxController {
     try {
       print('📝 [ZONE_CONTROLLER] Mise à jour zone: $zoneId');
       await _zoneService.updateZone(zoneId, data);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Zone mise à jour',
         snackPosition: SnackPosition.BOTTOM,
@@ -117,7 +118,7 @@ class ZoneController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [ZONE_CONTROLLER] Erreur mise à jour: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de mettre à jour la zone',
         snackPosition: SnackPosition.BOTTOM,
@@ -130,7 +131,7 @@ class ZoneController extends GetxController {
     try {
       print('🗑️ [ZONE_CONTROLLER] Suppression zone: ${zone.nom}');
       await _zoneService.deleteZone(zone.id);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Zone supprimée',
         snackPosition: SnackPosition.BOTTOM,
@@ -138,7 +139,7 @@ class ZoneController extends GetxController {
       await loadZones();
     } catch (e) {
       print('❌ [ZONE_CONTROLLER] Erreur suppression: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de supprimer la zone',
         snackPosition: SnackPosition.BOTTOM,

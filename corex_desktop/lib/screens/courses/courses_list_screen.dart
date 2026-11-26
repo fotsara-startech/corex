@@ -107,7 +107,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     }
 
     final user = _authController?.currentUser.value;
-    final canCreate = user?.role == 'commercial' || user?.role == 'gestionnaire' || user?.role == 'admin';
+    final canCreate = AppPermissions.canCreerCourse(user?.role);
 
     return Scaffold(
       appBar: AppBar(
@@ -125,122 +125,90 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Statistiques
-          Obx(() => Container(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
+          final isTablet = constraints.maxWidth >= 600 && constraints.maxWidth < 900;
+
+          return Column(
+            children: [
+              // Statistiques - Responsive
+              Container(
                 padding: const EdgeInsets.all(16),
                 color: Colors.grey[100],
-                child: Row(
-                  children: [
-                    _buildStatCard(
-                      'Total',
-                      (_courseController?.totalCourses ?? 0).toString(),
-                      Colors.blue,
-                      Icons.list,
-                    ),
-                    const SizedBox(width: 16),
-                    _buildStatCard(
-                      'En Attente',
-                      (_courseController?.coursesEnAttente ?? 0).toString(),
-                      Colors.orange,
-                      Icons.pending,
-                    ),
-                    const SizedBox(width: 16),
-                    _buildStatCard(
-                      'En Cours',
-                      (_courseController?.coursesEnCours ?? 0).toString(),
-                      Colors.blue,
-                      Icons.assignment_ind,
-                    ),
-                    const SizedBox(width: 16),
-                    _buildStatCard(
-                      'Terminées',
-                      (_courseController?.coursesTerminees ?? 0).toString(),
-                      Colors.green,
-                      Icons.check_circle,
-                    ),
-                    const SizedBox(width: 16),
-                    _buildStatCard(
-                      'Commission',
-                      '${(_courseController?.totalCommissions ?? 0).toStringAsFixed(0)} FCFA',
-                      CorexTheme.primaryGreen,
-                      Icons.attach_money,
-                    ),
-                  ],
-                ),
-              )),
+                child: isMobile
+                    ? _buildMobileStats()
+                    : isTablet
+                        ? _buildTabletStats()
+                        : _buildDesktopStats(),
+              ),
 
-          // Filtres
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Obx(() {
-                    final statut = _courseController?.filterStatut.value ?? 'tous';
-                    return DropdownButtonFormField<String>(
-                      initialValue: statut,
-                      decoration: const InputDecoration(
-                        labelText: 'Filtrer par statut',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.filter_list),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'tous', child: Text('Tous')),
-                        DropdownMenuItem(value: 'enAttente', child: Text('En Attente')),
-                        DropdownMenuItem(value: 'enCours', child: Text('En Cours')),
-                        DropdownMenuItem(value: 'terminee', child: Text('Terminées')),
-                        DropdownMenuItem(value: 'annulee', child: Text('Annulées')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null && _courseController != null) {
-                          _courseController!.filterStatut.value = value;
-                        }
-                      },
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
-
-          // Liste des courses
-          Expanded(
-            child: Obx(() {
-              if (_courseController?.isLoading.value == true) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              final courses = _courseController?.filteredCourses ?? [];
-
-              if (courses.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.assignment, size: 64, color: Colors.grey[400]),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Aucune tâche',
-                        style: TextStyle(fontSize: 18, color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return ListView.builder(
+              // Filtres
+              Padding(
                 padding: const EdgeInsets.all(16),
-                itemCount: courses.length,
-                itemBuilder: (context, index) {
-                  final course = courses[index];
-                  return _buildCourseCard(course);
-                },
-              );
-            }),
-          ),
-        ],
+                child: Obx(() {
+                  final statut = _courseController?.filterStatut.value ?? 'tous';
+                  return DropdownButtonFormField<String>(
+                    initialValue: statut,
+                    decoration: const InputDecoration(
+                      labelText: 'Filtrer par statut',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.filter_list),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'tous', child: Text('Tous')),
+                      DropdownMenuItem(value: 'enAttente', child: Text('En Attente')),
+                      DropdownMenuItem(value: 'enCours', child: Text('En Cours')),
+                      DropdownMenuItem(value: 'terminee', child: Text('Terminées')),
+                      DropdownMenuItem(value: 'annulee', child: Text('Annulées')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null && _courseController != null) {
+                        _courseController!.filterStatut.value = value;
+                      }
+                    },
+                  );
+                }),
+              ),
+
+              // Liste des courses
+              Expanded(
+                child: Obx(() {
+                  if (_courseController?.isLoading.value == true) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final courses = _courseController?.filteredCourses ?? [];
+
+                  if (courses.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.assignment, size: 64, color: Colors.grey[400]),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Aucune tâche',
+                            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: courses.length,
+                    itemBuilder: (context, index) {
+                      final course = courses[index];
+                      return _buildCourseCard(course);
+                    },
+                  );
+                }),
+              ),
+            ],
+          );
+        },
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
@@ -253,31 +221,183 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     );
   }
 
-  Widget _buildStatCard(String label, String value, Color color, IconData icon) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 32),
-              const SizedBox(height: 8),
-              Text(
+  Widget _buildStatCard(String label, String value, Color color, IconData icon, {bool isExpanded = true}) {
+    final card = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
                 value,
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: color,
                 ),
+                textAlign: TextAlign.center,
               ),
-              Text(
-                label,
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
+    );
+
+    return isExpanded ? Expanded(child: card) : card;
+  }
+
+  Widget _buildMobileStats() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            _buildStatCard(
+              'Total',
+              (_courseController?.totalCourses ?? 0).toString(),
+              Colors.blue,
+              Icons.list,
+            ),
+            const SizedBox(width: 8),
+            _buildStatCard(
+              'En Attente',
+              (_courseController?.coursesEnAttente ?? 0).toString(),
+              Colors.orange,
+              Icons.pending,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _buildStatCard(
+              'En Cours',
+              (_courseController?.coursesEnCours ?? 0).toString(),
+              Colors.blue,
+              Icons.assignment_ind,
+            ),
+            const SizedBox(width: 8),
+            _buildStatCard(
+              'Terminées',
+              (_courseController?.coursesTerminees ?? 0).toString(),
+              Colors.green,
+              Icons.check_circle,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _buildStatCard(
+              'Commission',
+              '${(_courseController?.totalCommissions ?? 0).toStringAsFixed(0)} FCFA',
+              CorexTheme.primaryGreen,
+              Icons.attach_money,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabletStats() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            _buildStatCard(
+              'Total',
+              (_courseController?.totalCourses ?? 0).toString(),
+              Colors.blue,
+              Icons.list,
+            ),
+            const SizedBox(width: 12),
+            _buildStatCard(
+              'En Attente',
+              (_courseController?.coursesEnAttente ?? 0).toString(),
+              Colors.orange,
+              Icons.pending,
+            ),
+            const SizedBox(width: 12),
+            _buildStatCard(
+              'En Cours',
+              (_courseController?.coursesEnCours ?? 0).toString(),
+              Colors.blue,
+              Icons.assignment_ind,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _buildStatCard(
+              'Terminées',
+              (_courseController?.coursesTerminees ?? 0).toString(),
+              Colors.green,
+              Icons.check_circle,
+            ),
+            const SizedBox(width: 12),
+            _buildStatCard(
+              'Commission',
+              '${(_courseController?.totalCommissions ?? 0).toStringAsFixed(0)} FCFA',
+              CorexTheme.primaryGreen,
+              Icons.attach_money,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopStats() {
+    return Row(
+      children: [
+        _buildStatCard(
+          'Total',
+          (_courseController?.totalCourses ?? 0).toString(),
+          Colors.blue,
+          Icons.list,
+        ),
+        const SizedBox(width: 16),
+        _buildStatCard(
+          'En Attente',
+          (_courseController?.coursesEnAttente ?? 0).toString(),
+          Colors.orange,
+          Icons.pending,
+        ),
+        const SizedBox(width: 16),
+        _buildStatCard(
+          'En Cours',
+          (_courseController?.coursesEnCours ?? 0).toString(),
+          Colors.blue,
+          Icons.assignment_ind,
+        ),
+        const SizedBox(width: 16),
+        _buildStatCard(
+          'Terminées',
+          (_courseController?.coursesTerminees ?? 0).toString(),
+          Colors.green,
+          Icons.check_circle,
+        ),
+        const SizedBox(width: 16),
+        _buildStatCard(
+          'Commission',
+          '${(_courseController?.totalCommissions ?? 0).toStringAsFixed(0)} FCFA',
+          CorexTheme.primaryGreen,
+          Icons.attach_money,
+        ),
+      ],
     );
   }
 

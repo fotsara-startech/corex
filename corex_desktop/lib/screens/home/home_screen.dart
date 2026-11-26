@@ -97,8 +97,8 @@ class HomeScreen extends StatelessWidget {
           return const PdgDashboardScreen(isEmbedded: true);
         }
 
-        // Dashboard dédié pour les coursiers
-        if (user.role == 'coursier') {
+        // Dashboard dédié pour les coursiers et chefs coursiers
+        if (user.role == 'coursier' || user.role == 'chef_coursier') {
           return const CoursierDashboardScreen();
         }
 
@@ -120,25 +120,65 @@ class HomeScreen extends StatelessWidget {
           // Header
           Obx(() {
             final user = authController.currentUser.value;
-            return UserAccountsDrawerHeader(
-              decoration: const BoxDecoration(
-                color: Color(0xFF2E7D32),
+            // En-tete : avatar, nom, adresse mail puis role de l'utilisateur.
+            // Container plutot que UserAccountsDrawerHeader : ce dernier a une
+            // hauteur fixe qui deborde des qu'on ajoute une troisieme ligne.
+            return Container(
+              width: double.infinity,
+              color: const Color(0xFF2E7D32),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(drawerContext).padding.top + 20,
+                16,
+                16,
               ),
-              accountName: Text(
-                user?.nomComplet ?? '',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              accountEmail: Text(user?.email ?? ''),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Text(
-                  user != null && user.prenom.isNotEmpty ? user.prenom[0].toUpperCase() : '?',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    color: Color(0xFF2E7D32),
-                    fontWeight: FontWeight.bold,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      user != null && user.prenom.isNotEmpty ? user.prenom[0].toUpperCase() : '?',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        color: Color(0xFF2E7D32),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    user?.nomComplet ?? '',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    user?.email ?? '',
+                    style: const TextStyle(fontSize: 13, color: Colors.white),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  // Role de l'utilisateur connecte
+                  Text(
+                    AppConstants.roleLabel(user?.role),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             );
           }),
@@ -157,38 +197,41 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const Divider(),
 
-                // Section Admin
+                // ===== SECTION ADMINISTRATION =====
                 Obx(() {
-                  final user = authController.currentUser.value;
-                  print('🔍 [DRAWER] User: ${user?.email}, Role: ${user?.role}, IsAdmin: ${authController.isAdmin}');
-                  if (authController.isAdmin) {
-                    return Column(
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Text(
-                            'ADMINISTRATION',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey,
-                            ),
+                  final role = authController.currentUser.value?.role;
+                  if (!AppPermissions.canAccessAdministration(role)) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Text(
+                          'ADMINISTRATION',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
                           ),
                         ),
-                        if (user?.role == 'gestionnaire' || user?.role == 'admin')
-                          ListTile(
-                            leading: const Icon(Icons.approval, color: Color(0xFF2E7D32)),
-                            title: const Text(
-                              'Demandes Clients',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF2E7D32),
-                              ),
+                      ),
+                      if (AppPermissions.canViewDemandesClients(role))
+                        ListTile(
+                          leading: const Icon(Icons.approval, color: Color(0xFF2E7D32)),
+                          title: const Text(
+                            'Demandes Clients',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2E7D32),
                             ),
-                            onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                              Get.toNamed('/demandes');
-                            }),
                           ),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.toNamed('/demandes');
+                          }),
+                        ),
+                      if (AppPermissions.canManageUsers(role))
                         ListTile(
                           leading: const Icon(Icons.people),
                           title: const Text('Gestion des utilisateurs'),
@@ -196,6 +239,7 @@ class HomeScreen extends StatelessWidget {
                             Get.to(() => const UsersListScreen());
                           }),
                         ),
+                      if (AppPermissions.canManageAgences(role))
                         ListTile(
                           leading: const Icon(Icons.business),
                           title: const Text('Gestion des agences'),
@@ -203,6 +247,7 @@ class HomeScreen extends StatelessWidget {
                             Get.to(() => const AgencesListScreen());
                           }),
                         ),
+                      if (AppPermissions.canManageZones(role))
                         ListTile(
                           leading: const Icon(Icons.map),
                           title: const Text('Zones de livraison'),
@@ -210,6 +255,7 @@ class HomeScreen extends StatelessWidget {
                             Get.to(() => const ZonesListScreen());
                           }),
                         ),
+                      if (AppPermissions.canManageAgencesTransport(role))
                         ListTile(
                           leading: const Icon(Icons.local_shipping),
                           title: const Text('Agences de transport'),
@@ -217,6 +263,7 @@ class HomeScreen extends StatelessWidget {
                             Get.to(() => const AgencesTransportListScreen());
                           }),
                         ),
+                      if (AppPermissions.canViewClients(role))
                         ListTile(
                           leading: const Icon(Icons.contacts),
                           title: const Text('Clients'),
@@ -224,275 +271,218 @@ class HomeScreen extends StatelessWidget {
                             Get.to(() => const ClientsListScreen());
                           }),
                         ),
-                        const Divider(),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
+                      const Divider(),
+                    ],
+                  );
                 }),
 
-                // Section Commercial (accès spécifiques)
+                // ===== SECTION OPÉRATIONS =====
                 Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role != 'commercial') return const SizedBox.shrink();
+                  final role = authController.currentUser.value?.role;
+
+                  final canCollecter = AppPermissions.canCollecterColis(role);
+                  final canEnregistrer = AppPermissions.canEnregistrerColis(role);
+                  final canSuiviColis = AppPermissions.canSuiviColis(role);
+                  final canAttribuerLivraisons = AppPermissions.canAttribuerLivraisons(role);
+                  final canSuiviLivraisons = AppPermissions.canSuiviLivraisons(role);
+                  final canMesLivraisons = AppPermissions.canViewMesLivraisons(role);
+                  final canCaisse = AppPermissions.canAccessCaisse(role);
+                  final canRetours = AppPermissions.canAccessRetours(role);
+                  final canStockage = AppPermissions.canAccessStockage(role);
+                  final canDevis = AppPermissions.canAccessDevis(role);
+                  final canRapports = AppPermissions.canAccessRapports(role);
+                  final canCreerCourse = AppPermissions.canCreerCourse(role);
+                  final canSuiviCourses = AppPermissions.canSuiviCourses(role);
+                  final canMesCourses = AppPermissions.canViewMesCourses(role);
+
+                  final hasOperations = canCollecter ||
+                      canEnregistrer ||
+                      canSuiviColis ||
+                      canAttribuerLivraisons ||
+                      canSuiviLivraisons ||
+                      canMesLivraisons ||
+                      canCaisse ||
+                      canRetours ||
+                      canStockage ||
+                      canDevis ||
+                      canRapports ||
+                      canCreerCourse ||
+                      canSuiviCourses ||
+                      canMesCourses;
+
+                  if (!hasOperations) return const SizedBox.shrink();
+
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Padding(
                         padding: EdgeInsets.all(16.0),
                         child: Text(
-                          'COMMERCIAL',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey),
+                          'OPÉRATIONS',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
-                      ListTile(
-                        leading: const Icon(Icons.approval, color: Color(0xFF2E7D32)),
-                        title: const Text('Demandes Clients'),
-                        onTap: () => _navigateAfterDrawerClose(drawerContext, () => Get.toNamed('/demandes')),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.map),
-                        title: const Text('Zones de livraison'),
-                        onTap: () => _navigateAfterDrawerClose(drawerContext, () => Get.to(() => const ZonesListScreen())),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.local_shipping),
-                        title: const Text('Agences de transport'),
-                        onTap: () => _navigateAfterDrawerClose(drawerContext, () => Get.to(() => const AgencesTransportListScreen())),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.contacts),
-                        title: const Text('Clients'),
-                        onTap: () => _navigateAfterDrawerClose(drawerContext, () => Get.to(() => const ClientsListScreen())),
-                      ),
-                      const Divider(),
+
+                      if (canCollecter)
+                        ListTile(
+                          leading: const Icon(Icons.add_box),
+                          title: const Text('Collecter un colis'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.to(() => const NouvelleCollecteScreen());
+                          }),
+                        ),
+
+                      if (canEnregistrer)
+                        ListTile(
+                          leading: const Icon(Icons.app_registration),
+                          title: const Text('Enregistrer des colis'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.to(() => const EnregistrementColisScreen());
+                          }),
+                        ),
+
+                      if (canSuiviColis)
+                        ListTile(
+                          leading: const Icon(Icons.search),
+                          title: const Text('Suivi des colis'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.to(() => const SuiviColisScreen());
+                          }),
+                        ),
+
+                      // Livraisons (supervision)
+                      if (canAttribuerLivraisons || canSuiviLivraisons)
+                        ExpansionTile(
+                          leading: const Icon(Icons.local_shipping),
+                          title: const Text('Livraisons'),
+                          children: [
+                            if (canAttribuerLivraisons)
+                              ListTile(
+                                leading: const Icon(Icons.person_add),
+                                title: const Text('Attribution des livraisons'),
+                                onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                  Get.to(() => const AttributionLivraisonScreen());
+                                }),
+                              ),
+                            if (canSuiviLivraisons)
+                              ListTile(
+                                leading: const Icon(Icons.list_alt),
+                                title: const Text('Suivi des livraisons'),
+                                onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                  Get.to(() => const SuiviLivraisonsScreen());
+                                }),
+                              ),
+                          ],
+                        ),
+
+                      // Livraisons personnelles du coursier
+                      if (canMesLivraisons)
+                        ListTile(
+                          leading: const Icon(Icons.delivery_dining),
+                          title: const Text('Mes Livraisons'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.to(() => const MesLivraisonsScreen());
+                          }),
+                        ),
+
+                      if (canCaisse)
+                        ListTile(
+                          leading: const Icon(Icons.attach_money),
+                          title: const Text('Caisse'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.toNamed('/caisse');
+                          }),
+                        ),
+
+                      if (canRetours)
+                        ListTile(
+                          leading: const Icon(Icons.keyboard_return),
+                          title: const Text('Retours de Colis'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.toNamed('/retours');
+                          }),
+                        ),
+
+                      if (canStockage)
+                        ExpansionTile(
+                          leading: const Icon(Icons.inventory_2),
+                          title: const Text('Stockage'),
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.people),
+                              title: const Text('Clients stockeurs'),
+                              onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                Get.to(() => const ClientsStockeursScreen());
+                              }),
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.receipt_long),
+                              title: const Text('Factures de stockage'),
+                              onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                Get.to(() => const FacturesStockageScreen());
+                              }),
+                            ),
+                          ],
+                        ),
+
+                      if (canDevis)
+                        ListTile(
+                          leading: const Icon(Icons.request_quote),
+                          title: const Text('Devis'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.toNamed('/devis');
+                          }),
+                        ),
+
+                      if (canRapports)
+                        ListTile(
+                          leading: const Icon(Icons.bar_chart, color: Color(0xFF2E7D32)),
+                          title: const Text('Résumé d\'activité'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.toNamed('/rapports');
+                          }),
+                        ),
+
+                      // Service de courses (supervision)
+                      if (canCreerCourse || canSuiviCourses)
+                        ExpansionTile(
+                          leading: const Icon(Icons.directions_run),
+                          title: const Text('Service de Courses'),
+                          children: [
+                            if (canCreerCourse)
+                              ListTile(
+                                leading: const Icon(Icons.add),
+                                title: const Text('Créer une course'),
+                                onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                  Get.to(() => const CoursesListScreen());
+                                }),
+                              ),
+                            if (canSuiviCourses)
+                              ListTile(
+                                leading: const Icon(Icons.list_alt),
+                                title: const Text('Suivi des courses'),
+                                onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                                  Get.to(() => const SuiviCoursesScreen());
+                                }),
+                              ),
+                          ],
+                        ),
+
+                      // Courses personnelles du coursier
+                      if (canMesCourses)
+                        ListTile(
+                          leading: const Icon(Icons.directions_run),
+                          title: const Text('Mes Courses'),
+                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
+                            Get.to(() => const MesCoursesScreen());
+                          }),
+                        ),
                     ],
                   );
-                }),
-
-                // Section Opérations
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'OPÉRATIONS',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.add_box),
-                  title: const Text('Collecter un colis'),
-                  onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                    Get.to(() => const NouvelleCollecteScreen());
-                  }),
-                ),
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'agent' || user?.role == 'gestionnaire' || user?.role == 'admin' || user?.role == 'commercial') {
-                    return ListTile(
-                      leading: const Icon(Icons.app_registration),
-                      title: const Text('Enregistrer des colis'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.to(() => const EnregistrementColisScreen());
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-                ListTile(
-                  leading: const Icon(Icons.search),
-                  title: const Text('Suivi des colis'),
-                  onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                    Get.to(() => const SuiviColisScreen());
-                  }),
-                ),
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin') {
-                    return ExpansionTile(
-                      leading: const Icon(Icons.local_shipping),
-                      title: const Text('Livraisons'),
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.person_add),
-                          title: const Text('Attribution des livraisons'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const AttributionLivraisonScreen());
-                          }),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.list_alt),
-                          title: const Text('Suivi des livraisons'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const SuiviLivraisonsScreen());
-                          }),
-                        ),
-                      ],
-                    );
-                  } else if (user?.role == 'commercial') {
-                    return ListTile(
-                      leading: const Icon(Icons.local_shipping),
-                      title: const Text('Livraisons'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.to(() => const SuiviLivraisonsScreen());
-                      }),
-                    );
-                  } else if (user?.role == 'coursier') {
-                    return ListTile(
-                      leading: const Icon(Icons.delivery_dining),
-                      title: const Text('Mes Livraisons'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.to(() => const MesLivraisonsScreen());
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin') {
-                    return ListTile(
-                      leading: const Icon(Icons.attach_money),
-                      title: const Text('Caisse'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.toNamed('/caisse');
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-
-                // Section Retours
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin' || user?.role == 'commercial') {
-                    return ListTile(
-                      leading: const Icon(Icons.keyboard_return),
-                      title: const Text('Retours de Colis'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.toNamed('/retours');
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-
-                // Section Stockage
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin' || user?.role == 'commercial') {
-                    return ExpansionTile(
-                      leading: const Icon(Icons.inventory_2),
-                      title: const Text('Stockage'),
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.people),
-                          title: const Text('Clients stockeurs'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const ClientsStockeursScreen());
-                          }),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.receipt_long),
-                          title: const Text('Factures de stockage'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const FacturesStockageScreen());
-                          }),
-                        ),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-
-                // Section Devis
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin' || user?.role == 'commercial' || user?.role == 'pdg') {
-                    return ListTile(
-                      leading: const Icon(Icons.request_quote),
-                      title: const Text('Devis'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.toNamed('/devis');
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-
-                // Résumé d'activité
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin' || user?.role == 'pdg') {
-                    return ListTile(
-                      leading: const Icon(Icons.bar_chart, color: Color(0xFF2E7D32)),
-                      title: const Text('Résumé d\'activité'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.toNamed('/rapports');
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-
-                // Section Courses
-                Obx(() {
-                  final user = authController.currentUser.value;
-                  if (user?.role == 'gestionnaire' || user?.role == 'admin') {
-                    return ExpansionTile(
-                      leading: const Icon(Icons.directions_run),
-                      title: const Text('Service de Courses'),
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.add),
-                          title: const Text('Créer une course'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const CoursesListScreen());
-                          }),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.list_alt),
-                          title: const Text('Suivi des courses'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const SuiviCoursesScreen());
-                          }),
-                        ),
-                      ],
-                    );
-                  } else if (user?.role == 'commercial') {
-                    return ExpansionTile(
-                      leading: const Icon(Icons.directions_run),
-                      title: const Text('Service de Courses'),
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.add),
-                          title: const Text('Créer une course'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const CoursesListScreen());
-                          }),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.list_alt),
-                          title: const Text('Suivi des courses'),
-                          onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                            Get.to(() => const SuiviCoursesScreen());
-                          }),
-                        ),
-                      ],
-                    );
-                  } else if (user?.role == 'coursier') {
-                    return ListTile(
-                      leading: const Icon(Icons.directions_run),
-                      title: const Text('Mes Courses'),
-                      onTap: () => _navigateAfterDrawerClose(drawerContext, () {
-                        Get.to(() => const MesCoursesScreen());
-                      }),
-                    );
-                  }
-                  return const SizedBox.shrink();
                 }),
               ],
             ),
@@ -639,6 +629,17 @@ class HomeScreen extends StatelessWidget {
                 color: const Color(0xFF2E7D32),
               ),
             ),
+            const SizedBox(height: 4),
+
+            // Role de l'utilisateur connecte
+            Text(
+              AppConstants.roleLabel(user.role),
+              style: TextStyle(
+                fontSize: screenWidth < 600 ? 13 : 15,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[600],
+              ),
+            ),
             const SizedBox(height: 12),
 
             // Informations utilisateur - Layout responsive
@@ -761,7 +762,7 @@ class HomeScreen extends StatelessWidget {
                 Get.toNamed('/client/historique');
                 break;
               default:
-                Get.snackbar(
+                safeSnackbar(
                   'Bientôt disponible',
                   'Le service "${service['title']}" sera bientôt disponible',
                   snackPosition: SnackPosition.BOTTOM,

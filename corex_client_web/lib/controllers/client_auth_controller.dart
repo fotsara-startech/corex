@@ -96,7 +96,7 @@ class ClientAuthController extends GetxController {
 
       print('✅ [CLIENT AUTH] Inscription réussie pour ${user.nomComplet}');
 
-      Get.snackbar(
+      safeSnackbar(
         'Inscription réussie',
         'Bienvenue ${user.prenom} ! Votre compte a été créé avec succès.',
         snackPosition: SnackPosition.BOTTOM,
@@ -110,7 +110,7 @@ class ClientAuthController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [CLIENT AUTH] Erreur inscription: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur d\'inscription',
         e.toString(),
         snackPosition: SnackPosition.BOTTOM,
@@ -145,7 +145,7 @@ class ClientAuthController extends GetxController {
 
       print('✅ [CLIENT AUTH] Connexion réussie pour ${user.nomComplet}');
 
-      Get.snackbar(
+      safeSnackbar(
         'Connexion réussie',
         'Bienvenue ${user.prenom} !',
         snackPosition: SnackPosition.BOTTOM,
@@ -159,7 +159,7 @@ class ClientAuthController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [CLIENT AUTH] Erreur connexion: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur de connexion',
         e.toString(),
         snackPosition: SnackPosition.BOTTOM,
@@ -182,7 +182,7 @@ class ClientAuthController extends GetxController {
 
       Get.offAllNamed('/login');
 
-      Get.snackbar(
+      safeSnackbar(
         'Déconnexion',
         'Vous avez été déconnecté avec succès',
         snackPosition: SnackPosition.BOTTOM,

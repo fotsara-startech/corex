@@ -82,9 +82,13 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
         enregistres: filtres.where((c) => c.statut == 'enregistre').length,
         livres: filtres.where((c) => c.statut == 'livre').length,
         payes: filtres.where((c) => c.isPaye).length,
-        montantTotal: filtres.fold(0.0, (s, c) => s + c.montantTarif),
-        montantEncaisse: filtres.where((c) => c.isPaye).fold(0.0, (s, c) => s + c.montantTarif),
+        // montantClient : ce que le client verse réellement. montantTarif ne
+        // peut pas servir ici, il vaut la marge nette en mode agence de
+        // transport et le dû du client dans les autres modes.
+        montantTotal: filtres.fold(0.0, (s, c) => s + c.montantClient),
+        montantEncaisse: filtres.where((c) => c.isPaye).fold(0.0, (s, c) => s + c.montantClient),
         montantEnAttente: filtres.where((c) => !c.isPaye).fold(0.0, (s, c) => s + c.resteAPayer),
+        margeCorex: filtres.where((c) => c.isPaye).fold(0.0, (s, c) => s + c.margeCorex),
       );
     } catch (_) {
       return _ColisStats.empty();
@@ -214,6 +218,7 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
           _pdfRow('Payés', '${colis.payes}'),
           _pdfRow('Montant total', '${_fmt.format(colis.montantTotal)} FCFA'),
           _pdfRow('Montant encaissé', '${_fmt.format(colis.montantEncaisse)} FCFA', bold: true),
+          _pdfRow('Marge COREX (encaissée)', '${_fmt.format(colis.margeCorex)} FCFA', bold: true),
           _pdfRow('Créances en attente', '${_fmt.format(colis.montantEnAttente)} FCFA'),
         ]),
         pw.SizedBox(height: 12),
@@ -267,14 +272,14 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
         anchor.click();
         html.Url.revokeObjectUrl(url);
 
-        Get.snackbar(
+        safeSnackbar(
           'Succès',
           'Rapport PDF téléchargé',
           backgroundColor: Colors.green,
           colorText: Colors.white,
         );
       } catch (e) {
-        Get.snackbar('Erreur', 'Impossible d\'exporter PDF: $e', backgroundColor: Colors.red, colorText: Colors.white);
+        safeSnackbar('Erreur', 'Impossible d\'exporter PDF: $e', backgroundColor: Colors.red, colorText: Colors.white);
       }
     } else {
       try {
@@ -283,7 +288,7 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
         await file.writeAsBytes(bytes);
         await Share.shareXFiles([XFile(file.path)], subject: filename);
       } catch (e) {
-        Get.snackbar('Erreur', 'Impossible d\'exporter PDF: $e', backgroundColor: Colors.red, colorText: Colors.white);
+        safeSnackbar('Erreur', 'Impossible d\'exporter PDF: $e', backgroundColor: Colors.red, colorText: Colors.white);
       }
     }
   }
@@ -343,14 +348,14 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
         anchor.click();
         html.Url.revokeObjectUrl(url);
 
-        Get.snackbar(
+        safeSnackbar(
           'Succès',
           'Rapport Excel téléchargé',
           backgroundColor: Colors.green,
           colorText: Colors.white,
         );
       } catch (e) {
-        Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+        safeSnackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
       }
     } else {
       try {
@@ -359,7 +364,7 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
         await file.writeAsBytes(bytes);
         await Share.shareXFiles([XFile(file.path)], subject: filename);
       } catch (e) {
-        Get.snackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
+        safeSnackbar('Erreur', 'Impossible d\'exporter Excel: $e', backgroundColor: Colors.red, colorText: Colors.white);
       }
     }
   }
@@ -375,6 +380,7 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
     _xlRow(sheet, 'Payés', '${s.payes}');
     _xlRow(sheet, 'Montant total (FCFA)', '${s.montantTotal.toStringAsFixed(0)}');
     _xlRow(sheet, 'Montant encaissé (FCFA)', '${s.montantEncaisse.toStringAsFixed(0)}');
+    _xlRow(sheet, 'Marge COREX encaissée (FCFA)', '${s.margeCorex.toStringAsFixed(0)}');
     _xlRow(sheet, 'Créances en attente (FCFA)', '${s.montantEnAttente.toStringAsFixed(0)}');
   }
 
@@ -644,6 +650,12 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
                     _buildStatCard('Payés', '${s.payes}', Colors.green.shade50, Colors.green),
                     _buildStatCard('Montant total', '${_fmt.format(s.montantTotal)} FCFA', Colors.teal.shade50, Colors.teal),
                     _buildStatCard('Encaissé', '${_fmt.format(s.montantEncaisse)} FCFA', Colors.green.shade50, Colors.green.shade700),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    _buildStatCard('Marge COREX', '${_fmt.format(s.margeCorex)} FCFA', Colors.indigo.shade50, Colors.indigo),
                     _buildStatCard('En attente paiement', '${_fmt.format(s.montantEnAttente)} FCFA', Colors.red.shade50, Colors.red),
                   ],
                 ),
@@ -801,7 +813,7 @@ class _RapportActiviteScreenState extends State<RapportActiviteScreen> {
 
 class _ColisStats {
   final int total, collectes, enregistres, livres, payes;
-  final double montantTotal, montantEncaisse, montantEnAttente;
+  final double montantTotal, montantEncaisse, montantEnAttente, margeCorex;
   _ColisStats(
       {required this.total,
       required this.collectes,
@@ -810,8 +822,10 @@ class _ColisStats {
       required this.payes,
       required this.montantTotal,
       required this.montantEncaisse,
-      required this.montantEnAttente});
-  factory _ColisStats.empty() => _ColisStats(total: 0, collectes: 0, enregistres: 0, livres: 0, payes: 0, montantTotal: 0, montantEncaisse: 0, montantEnAttente: 0);
+      required this.montantEnAttente,
+      required this.margeCorex});
+  factory _ColisStats.empty() =>
+      _ColisStats(total: 0, collectes: 0, enregistres: 0, livres: 0, payes: 0, montantTotal: 0, montantEncaisse: 0, montantEnAttente: 0, margeCorex: 0);
 }
 
 class _CourseStats {

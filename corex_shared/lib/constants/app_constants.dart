@@ -10,15 +10,43 @@ class AppConstants {
   static const String roleGestionnaire = 'gestionnaire';
   static const String roleCommercial = 'commercial';
   static const String roleCoursier = 'coursier';
+  static const String roleChefCoursier = 'chef_coursier';
   static const String roleAgent = 'agent';
+  static const String rolePdg = 'pdg';
+  static const String roleClient = 'client';
 
   static const List<String> allRoles = [
     roleAdmin,
     roleGestionnaire,
     roleCommercial,
     roleCoursier,
+    roleChefCoursier,
     roleAgent,
   ];
+
+  /// Libelle lisible d'un role, pour affichage dans l'interface.
+  static String roleLabel(String? role) {
+    switch (role) {
+      case rolePdg:
+        return 'PDG';
+      case roleAdmin:
+        return 'Administrateur';
+      case roleGestionnaire:
+        return 'Gestionnaire';
+      case roleCommercial:
+        return 'Commercial';
+      case roleChefCoursier:
+        return 'Chef coursier';
+      case roleCoursier:
+        return 'Coursier';
+      case roleAgent:
+        return 'Agent';
+      case roleClient:
+        return 'Client';
+      default:
+        return role == null || role.isEmpty ? 'Utilisateur' : role;
+    }
+  }
 
   // Modes de livraison
   static const String modeDomicile = 'domicile';

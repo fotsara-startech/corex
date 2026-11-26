@@ -60,7 +60,7 @@ class RapportsFinanciersController extends GetxController {
       totalDepenses.value = totalDep;
       soldeGlobal.value = totalRec - totalDep;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger le rapport financier');
+      safeSnackbar('Erreur', 'Impossible de charger le rapport financier');
       print('❌ [RAPPORTS] Erreur: $e');
     } finally {
       isLoading.value = false;

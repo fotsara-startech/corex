@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import '../models/transaction_model.dart';
 import 'firebase_service.dart';
+import 'stats_service.dart';
 
 class TransactionService extends GetxService {
   Future<void> createTransaction(TransactionModel transaction) async {
@@ -13,6 +14,22 @@ class TransactionService extends GetxService {
         },
       );
       print('✅ [TRANSACTION_SERVICE] Transaction créée dans Firestore');
+
+      // Agrégats du tableau de bord. Jamais bloquant (voir StatsService).
+      if (transaction.type == 'recette') {
+        await StatsService.instance.enregistrerRecette(
+          agenceId: transaction.agenceId,
+          date: transaction.date,
+          montant: transaction.montant,
+          categorieRecette: transaction.categorieRecette,
+        );
+      } else if (transaction.type == 'depense') {
+        await StatsService.instance.enregistrerDepense(
+          agenceId: transaction.agenceId,
+          date: transaction.date,
+          montant: transaction.montant,
+        );
+      }
     } catch (e) {
       print('⚠️ [TRANSACTION_SERVICE] Échec Firestore (mode offline): $e');
       // TODO: Implémenter la sauvegarde locale des transactions si nécessaire

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../auth/client_login_screen.dart';
 import '../../controllers/client_auth_controller.dart';
+import 'package:corex_shared/utils/safe_snackbar.dart';
 
 class ClientDashboardScreen extends StatefulWidget {
   const ClientDashboardScreen({super.key});
@@ -121,7 +122,7 @@ class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
                     const Color(0xFF2E7D32),
                     () {
                       // TODO: Navigation vers formulaire de demande de course
-                      Get.snackbar(
+                      safeSnackbar(
                         'Bientôt disponible',
                         'Le formulaire de demande de course sera bientôt disponible',
                         snackPosition: SnackPosition.BOTTOM,
@@ -138,7 +139,7 @@ class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
                     const Color(0xFF1976D2),
                     () {
                       // TODO: Navigation vers formulaire de demande de colis
-                      Get.snackbar(
+                      safeSnackbar(
                         'Bientôt disponible',
                         'Le formulaire de demande de colis sera bientôt disponible',
                         snackPosition: SnackPosition.BOTTOM,
@@ -155,7 +156,7 @@ class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
                     const Color(0xFFFF9800),
                     () {
                       // TODO: Navigation vers suivi des demandes
-                      Get.snackbar(
+                      safeSnackbar(
                         'Bientôt disponible',
                         'Le suivi des demandes sera bientôt disponible',
                         snackPosition: SnackPosition.BOTTOM,
@@ -172,7 +173,7 @@ class _ClientDashboardScreenState extends State<ClientDashboardScreen> {
                     const Color(0xFF9C27B0),
                     () {
                       // TODO: Navigation vers historique
-                      Get.snackbar(
+                      safeSnackbar(
                         'Bientôt disponible',
                         'L\'historique sera bientôt disponible',
                         snackPosition: SnackPosition.BOTTOM,

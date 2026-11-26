@@ -3,6 +3,7 @@ import '../models/demande_course_model.dart';
 import '../models/demande_colis_model.dart';
 import '../services/demande_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class DemandeController extends GetxController {
   final DemandeService _demandeService = DemandeService();
@@ -74,7 +75,7 @@ class DemandeController extends GetxController {
       print('✅ [DEMANDE_CONTROLLER] ${demandes.length} demandes courses chargées');
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur chargement demandes courses: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger les demandes de courses: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -96,7 +97,7 @@ class DemandeController extends GetxController {
       print('✅ [DEMANDE_CONTROLLER] ${demandes.length} demandes colis chargées');
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur chargement demandes colis: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger les demandes de colis: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -132,7 +133,7 @@ class DemandeController extends GetxController {
         commentaire: commentaire,
       );
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Demande de course validée avec succès\nTarif: ${tarifValide.toStringAsFixed(0)} FCFA',
         snackPosition: SnackPosition.BOTTOM,
@@ -143,7 +144,7 @@ class DemandeController extends GetxController {
       await loadDemandesCoursesEnAttente();
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur validation demande course: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de valider la demande: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -176,7 +177,7 @@ class DemandeController extends GetxController {
         motifRejet: motifRejet,
       );
 
-      Get.snackbar(
+      safeSnackbar(
         'Demande rejetée',
         'La demande a été rejetée et le client a été notifié',
         snackPosition: SnackPosition.BOTTOM,
@@ -186,7 +187,7 @@ class DemandeController extends GetxController {
       await loadDemandesCoursesEnAttente();
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur rejet demande course: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de rejeter la demande: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -222,7 +223,7 @@ class DemandeController extends GetxController {
         commentaire: commentaire,
       );
 
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Demande de colis validée avec succès\nTarif: ${tarifValide.toStringAsFixed(0)} FCFA',
         snackPosition: SnackPosition.BOTTOM,
@@ -233,7 +234,7 @@ class DemandeController extends GetxController {
       await loadDemandesColisEnAttente();
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur validation demande colis: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de valider la demande: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -266,7 +267,7 @@ class DemandeController extends GetxController {
         motifRejet: motifRejet,
       );
 
-      Get.snackbar(
+      safeSnackbar(
         'Demande rejetée',
         'La demande a été rejetée et le client a été notifié',
         snackPosition: SnackPosition.BOTTOM,
@@ -276,7 +277,7 @@ class DemandeController extends GetxController {
       await loadDemandesColisEnAttente();
     } catch (e) {
       print('❌ [DEMANDE_CONTROLLER] Erreur rejet demande colis: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de rejeter la demande: $e',
         snackPosition: SnackPosition.BOTTOM,

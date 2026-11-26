@@ -64,7 +64,7 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
       final user = authController.currentUser.value;
 
       if (user == null || user.agenceId == null) {
-        Get.snackbar(
+        safeSnackbar(
           'Erreur',
           'Vous devez être assigné à une agence',
           snackPosition: SnackPosition.BOTTOM,

@@ -2,9 +2,15 @@ import 'package:get/get.dart';
 import '../models/colis_model.dart';
 import '../services/colis_service.dart';
 import 'auth_controller.dart';
+import '../utils/safe_snackbar.dart';
 
 class ColisController extends GetxController {
   final ColisService _colisService = Get.find<ColisService>();
+
+  /// Liste complete telechargee depuis Firestore. La recherche et les
+  /// filtres travaillent sur cette liste en memoire : ils ne doivent JAMAIS
+  /// declencher une nouvelle requete.
+  final List<ColisModel> _allColis = <ColisModel>[];
 
   final RxList<ColisModel> colisList = <ColisModel>[].obs;
   final Rx<ColisModel?> selectedColis = Rx<ColisModel?>(null);
@@ -17,11 +23,16 @@ class ColisController extends GetxController {
     super.onInit();
     loadColis();
 
-    // Écouter les changements
-    ever(searchQuery, (_) => loadColis());
-    ever(filterStatut, (_) => loadColis());
+    // Quota Firestore : ces ecouteurs appelaient loadColis(), donc une
+    // lecture complete de la collection A CHAQUE FRAPPE CLAVIER dans le
+    // champ de recherche. Ils se contentent desormais de re-filtrer la
+    // liste deja en memoire, sans aucune lecture.
+    ever(searchQuery, (_) => _refreshFiltered());
+    ever(filterStatut, (_) => _refreshFiltered());
   }
 
+  /// Recharge la liste depuis Firestore. A n'appeler que sur une action
+  /// explicite (ouverture d'ecran, pull-to-refresh, apres une ecriture).
   Future<void> loadColis() async {
     isLoading.value = true;
     try {
@@ -41,13 +52,22 @@ class ColisController extends GetxController {
         allColis = await _colisService.getAllColis();
       }
 
+      _allColis
+        ..clear()
+        ..addAll(allColis);
+
       // Appliquer les filtres
-      colisList.value = _applyFilters(allColis);
+      _refreshFiltered();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les colis');
+      safeSnackbar('Erreur', 'Impossible de charger les colis');
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// Re-applique recherche et filtres sur la liste deja chargee.
+  void _refreshFiltered() {
+    colisList.value = _applyFilters(_allColis);
   }
 
   List<ColisModel> _applyFilters(List<ColisModel> colis) {
@@ -80,11 +100,11 @@ class ColisController extends GetxController {
       print('📦 [COLIS_CONTROLLER] Création du colis: ${colis.numeroSuivi}');
       await _colisService.createColis(colis);
       print('✅ [COLIS_CONTROLLER] Colis créé avec succès');
-      Get.snackbar('Succès', 'Colis créé avec succès');
+      safeSnackbar('Succès', 'Colis créé avec succès');
       await loadColis();
     } catch (e) {
       print('❌ [COLIS_CONTROLLER] Erreur création: $e');
-      Get.snackbar('Erreur', 'Impossible de créer le colis: $e');
+      safeSnackbar('Erreur', 'Impossible de créer le colis: $e');
       rethrow;
     }
   }
@@ -98,10 +118,10 @@ class ColisController extends GetxController {
         authController.currentUser.value!.id,
         commentaire,
       );
-      Get.snackbar('Succès', 'Statut mis à jour');
+      safeSnackbar('Succès', 'Statut mis à jour');
       await loadColis();
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de mettre à jour le statut');
+      safeSnackbar('Erreur', 'Impossible de mettre à jour le statut');
     }
   }
 

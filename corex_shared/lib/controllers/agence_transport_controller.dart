@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import '../models/agence_transport_model.dart';
 import '../services/agence_transport_service.dart';
+import '../utils/safe_snackbar.dart';
 
 class AgenceTransportController extends GetxController {
   final AgenceTransportService _service = Get.find<AgenceTransportService>();
@@ -32,7 +33,7 @@ class AgenceTransportController extends GetxController {
       print('✅ [AGENCE_TRANSPORT_CONTROLLER] ${_allAgences.length} agences chargées');
     } catch (e) {
       print('❌ [AGENCE_TRANSPORT_CONTROLLER] Erreur: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de charger les agences de transport',
         snackPosition: SnackPosition.BOTTOM,
@@ -68,7 +69,7 @@ class AgenceTransportController extends GetxController {
     try {
       print('➕ [AGENCE_TRANSPORT_CONTROLLER] Création: ${agence.nom}');
       await _service.createAgenceTransport(agence);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Agence de transport créée avec succès',
         snackPosition: SnackPosition.BOTTOM,
@@ -77,7 +78,7 @@ class AgenceTransportController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [AGENCE_TRANSPORT_CONTROLLER] Erreur création: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de créer l\'agence: $e',
         snackPosition: SnackPosition.BOTTOM,
@@ -90,7 +91,7 @@ class AgenceTransportController extends GetxController {
     try {
       print('📝 [AGENCE_TRANSPORT_CONTROLLER] Mise à jour: $agenceId');
       await _service.updateAgenceTransport(agenceId, data);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Agence mise à jour',
         snackPosition: SnackPosition.BOTTOM,
@@ -99,7 +100,7 @@ class AgenceTransportController extends GetxController {
       return true;
     } catch (e) {
       print('❌ [AGENCE_TRANSPORT_CONTROLLER] Erreur mise à jour: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de mettre à jour l\'agence',
         snackPosition: SnackPosition.BOTTOM,
@@ -113,7 +114,7 @@ class AgenceTransportController extends GetxController {
       final newStatus = !agence.isActive;
       print('🔄 [AGENCE_TRANSPORT_CONTROLLER] Changement statut: ${agence.nom} -> $newStatus');
       await _service.toggleAgenceTransportStatus(agence.id, newStatus);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         newStatus ? 'Agence activée' : 'Agence désactivée',
         snackPosition: SnackPosition.BOTTOM,
@@ -121,7 +122,7 @@ class AgenceTransportController extends GetxController {
       await loadAgences();
     } catch (e) {
       print('❌ [AGENCE_TRANSPORT_CONTROLLER] Erreur changement statut: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de modifier le statut',
         snackPosition: SnackPosition.BOTTOM,
@@ -133,7 +134,7 @@ class AgenceTransportController extends GetxController {
     try {
       print('🗑️ [AGENCE_TRANSPORT_CONTROLLER] Suppression: ${agence.nom}');
       await _service.deleteAgenceTransport(agence.id);
-      Get.snackbar(
+      safeSnackbar(
         'Succès',
         'Agence supprimée',
         snackPosition: SnackPosition.BOTTOM,
@@ -141,7 +142,7 @@ class AgenceTransportController extends GetxController {
       await loadAgences();
     } catch (e) {
       print('❌ [AGENCE_TRANSPORT_CONTROLLER] Erreur suppression: $e');
-      Get.snackbar(
+      safeSnackbar(
         'Erreur',
         'Impossible de supprimer l\'agence',
         snackPosition: SnackPosition.BOTTOM,

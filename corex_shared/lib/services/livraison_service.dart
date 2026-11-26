@@ -3,7 +3,6 @@ import 'package:uuid/uuid.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/livraison_model.dart';
 import '../models/transaction_model.dart';
-import '../models/colis_model.dart';
 import 'firebase_service.dart';
 import 'transaction_service.dart';
 import 'notification_service.dart';
@@ -109,37 +108,6 @@ class LivraisonService extends GetxService {
 
   Stream<List<LivraisonModel>> watchLivraisonsByCoursier(String coursierId) {
     return FirebaseService.livraisons.where('coursierId', isEqualTo: coursierId).snapshots().map((snapshot) => snapshot.docs.map((doc) => LivraisonModel.fromFirestore(doc)).toList());
-  }
-
-  /// Crée automatiquement une transaction de commission COREX lors de la validation de la livraison
-  Future<void> createCommissionCorexTransaction(LivraisonModel livraison, ColisModel colis, String userId) async {
-    try {
-      // Commission COREX = 10% du montant du tarif
-      final tauxCommission = 0.10;
-      final montantCommission = colis.montantTarif * tauxCommission;
-
-      final transaction = TransactionModel(
-        id: const Uuid().v4(),
-        agenceId: livraison.agenceId,
-        type: 'recette',
-        montant: montantCommission,
-        date: DateTime.now(),
-        categorieRecette: 'commission_livraison',
-        description: 'Commission COREX - Livraison colis ${colis.numeroSuivi}',
-        reference: colis.numeroSuivi,
-        userId: userId,
-      );
-
-      // Utiliser le service directement pour ne pas afficher de snackbar
-      if (Get.isRegistered<TransactionService>()) {
-        final transactionService = Get.find<TransactionService>();
-        await transactionService.createTransaction(transaction);
-        print('💰 [LIVRAISON_SERVICE] Commission COREX créée pour la livraison du colis ${colis.numeroSuivi}: $montantCommission FCFA');
-      }
-    } catch (e) {
-      print('⚠️ [LIVRAISON_SERVICE] Erreur création commission COREX: $e');
-      // Ne pas bloquer la confirmation de livraison si la transaction échoue
-    }
   }
 
   /// Crée automatiquement une transaction lors de la collecte du paiement à la livraison

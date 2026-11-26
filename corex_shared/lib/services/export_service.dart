@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
+import '../utils/safe_snackbar.dart';
 
 class ExportService extends GetxService {
   final dateFormat = DateFormat('dd/MM/yyyy');
@@ -422,9 +423,9 @@ class ExportService extends GetxService {
         bytes: Uint8List.fromList(content.codeUnits),
         filename: filename,
       );
-      Get.snackbar('Succès', 'Fichier exporté');
+      safeSnackbar('Succès', 'Fichier exporté');
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible d\'exporter le fichier');
+      safeSnackbar('Erreur', 'Impossible d\'exporter le fichier');
       print('❌ [EXPORT] Erreur: $e');
     }
   }
