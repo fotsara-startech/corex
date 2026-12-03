@@ -650,7 +650,12 @@ class PdgDashboardController extends GetxController {
     selectedAgence.value = agenceId;
   }
 
+  /// Actualisation demandée par l'utilisateur : repart d'un cache vide pour
+  /// que le bouton relise réellement agences et utilisateurs, au lieu de
+  /// resservir des données mises en cache il y a quelques minutes.
   void refreshData() {
+    _agenceService?.invaliderCache();
+    _userService?.invaliderCache();
     loadDashboardData();
   }
 
@@ -766,8 +771,8 @@ class PdgDashboardController extends GetxController {
 
     try {
       final resultats = await Future.wait([
-        _agenceService?.getAllAgences() ?? Future.value(<AgenceModel>[]),
-        _userService?.getAllUsers() ?? Future.value(<UserModel>[]),
+        _agenceService?.getAllAgencesCached() ?? Future.value(<AgenceModel>[]),
+        _userService?.getAllUsersCached() ?? Future.value(<UserModel>[]),
         // Transactions : inutiles des que les agregats sont exploitables.
         agregatsUtilisables
             ? Future.value(<TransactionModel>[])

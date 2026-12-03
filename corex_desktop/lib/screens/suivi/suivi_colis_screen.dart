@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'dart:html' as html show AnchorElement, Blob, Url;
+import '../../utils/telechargement_fichier.dart';
 import 'details_colis_screen.dart';
 import 'package:corex_shared/utils/safe_snackbar.dart';
 
@@ -46,13 +46,25 @@ class SuiviColisScreen extends StatelessWidget {
     });
   }
 
+  // Noms résolus via le cache d'UserService : une lecture par utilisateur et
+  // par durée de vie du cache, au lieu d'une par ligne et par reconstruction
+  // (donc par lettre tapée dans la recherche).
   Future<String> _getCommercialName(String commercialId) async {
     try {
       final userService = Get.find<UserService>();
-      final user = await userService.getUserById(commercialId);
+      final user = await userService.getUserByIdCached(commercialId);
       return user?.nomComplet ?? 'Inconnu';
     } catch (e) {
       return '';
+    }
+  }
+
+  /// Nom déjà connu, sans lecture : alimente `FutureBuilder.initialData`.
+  String? _commercialEnCache(String commercialId) {
+    try {
+      return Get.find<UserService>().nomEnCache(commercialId);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -66,13 +78,20 @@ class SuiviColisScreen extends StatelessWidget {
 
       if (enregistreEntry.userId.isNotEmpty) {
         final userService = Get.find<UserService>();
-        final user = await userService.getUserById(enregistreEntry.userId);
+        final user = await userService.getUserByIdCached(enregistreEntry.userId);
         return user?.nomComplet ?? 'Inconnu';
       }
       return '';
     } catch (e) {
       return '';
     }
+  }
+
+  /// Nom de l'enregistreur déjà connu, sans lecture.
+  String? _enregistreurEnCache(ColisModel colis) {
+    final entree = colis.historique.where((h) => h.statut == 'enregistre' && h.userId.isNotEmpty);
+    if (entree.isEmpty) return null;
+    return _commercialEnCache(entree.first.userId);
   }
 
   @override
@@ -158,7 +177,7 @@ class SuiviColisScreen extends StatelessWidget {
       // Charger les utilisateurs
       for (var userId in userIds) {
         try {
-          final user = await userService.getUserById(userId);
+          final user = await userService.getUserByIdCached(userId);
           if (user != null) {
             usersMap[userId] = user.nomComplet;
           }
@@ -252,11 +271,11 @@ class SuiviColisScreen extends StatelessWidget {
       if (kIsWeb) {
         // Sur Web, utiliser un téléchargement direct
         try {
-          final blob = html.Blob([bytes], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)..setAttribute('download', filename);
-          anchor.click();
-          html.Url.revokeObjectUrl(url);
+          telechargerFichier(
+            bytes,
+            filename,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          );
 
           _showSafeSnackbar(
             'Succès',
@@ -757,6 +776,7 @@ class SuiviColisScreen extends StatelessWidget {
                         if (colis.commercialId.isNotEmpty)
                           FutureBuilder<String>(
                             future: _getCommercialName(colis.commercialId),
+                            initialData: _commercialEnCache(colis.commercialId),
                             builder: (context, snapshot) {
                               if (snapshot.hasData && snapshot.data!.isNotEmpty) {
                                 return Row(
@@ -775,6 +795,7 @@ class SuiviColisScreen extends StatelessWidget {
                           ),
                         FutureBuilder<String>(
                           future: _getEnregistreurName(colis),
+                          initialData: _enregistreurEnCache(colis),
                           builder: (context, snapshot) {
                             if (snapshot.hasData && snapshot.data!.isNotEmpty) {
                               return Row(

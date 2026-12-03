@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'dart:html' as html show AnchorElement, Blob, Url;
+import '../../utils/telechargement_fichier.dart';
 import '../../theme/corex_theme.dart';
 import 'course_details_screen.dart';
 
@@ -92,13 +92,24 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
     return _userController?.usersList.where((user) => user.role == 'coursier' || user.role == 'chef_coursier').toList() ?? [];
   }
 
+  // Une lecture par utilisateur et par durée de vie du cache, au lieu d'une
+  // par carte et par reconstruction de la liste.
   Future<String> _getCreatorName(String createdById) async {
     try {
       final userService = Get.find<UserService>();
-      final user = await userService.getUserById(createdById);
+      final user = await userService.getUserByIdCached(createdById);
       return user?.nomComplet ?? 'Inconnu';
     } catch (e) {
       return '';
+    }
+  }
+
+  /// Nom déjà connu, sans lecture : alimente `FutureBuilder.initialData`.
+  String? _creatorEnCache(String createdById) {
+    try {
+      return Get.find<UserService>().nomEnCache(createdById);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -186,11 +197,11 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
       if (kIsWeb) {
         // Sur Web, utiliser un téléchargement direct
         try {
-          final blob = html.Blob([bytes], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)..setAttribute('download', filename);
-          anchor.click();
-          html.Url.revokeObjectUrl(url);
+          telechargerFichier(
+            bytes,
+            filename,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          );
 
           safeSnackbar(
             'Succès',
@@ -509,6 +520,7 @@ class _SuiviCoursesScreenState extends State<SuiviCoursesScreen> {
               if (course.createdBy.isNotEmpty)
                 FutureBuilder<String>(
                   future: _getCreatorName(course.createdBy),
+                  initialData: _creatorEnCache(course.createdBy),
                   builder: (context, snapshot) {
                     if (snapshot.hasData && snapshot.data!.isNotEmpty) {
                       return Padding(

@@ -42,10 +42,10 @@ export 'services/course_service.dart';
 export 'services/email_service.dart';
 export 'services/notification_service.dart';
 export 'services/alert_service.dart';
-export 'services/ticket_service.dart';
-export 'services/ticket_service_fixed.dart';
-export 'services/ticket_service_simple.dart';
-export 'services/ticket_service_optimized.dart';
+// ticket_service, _fixed, _simple et _optimized ont ete supprimes :
+// quatre variantes d'un meme service, aucune appelee nulle part, toutes
+// construites sur dart:html — ce qui empechait toute compilation Android.
+// Seul TicketPrintService (base sur le paquet printing) est utilise.
 export 'services/ticket_print_service.dart';
 export 'services/demande_service.dart';
 export 'services/stats_service.dart';
@@ -80,3 +80,4 @@ export 'utils/validators.dart';
 export 'utils/marge_calculator.dart';
 export 'utils/app_permissions.dart';
 export 'utils/safe_snackbar.dart';
+export 'utils/cache_ttl.dart';

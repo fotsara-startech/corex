@@ -16,7 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'dart:html' as html show AnchorElement, Blob, Url;
+import '../../utils/telechargement_fichier.dart';
 import 'package:corex_shared/utils/safe_snackbar.dart';
 import 'attribution_livraison_screen.dart';
 
@@ -134,7 +134,7 @@ class _SuiviLivraisonsScreenState extends State<SuiviLivraisonsScreen> {
       for (var coursierId in coursiersIds) {
         if (coursierId.isEmpty) continue;
         try {
-          final coursier = await _userService.getUserById(coursierId);
+          final coursier = await _userService.getUserByIdCached(coursierId);
           if (coursier != null) {
             _coursiersMap[coursierId] = coursier;
           } else {
@@ -252,11 +252,11 @@ class _SuiviLivraisonsScreenState extends State<SuiviLivraisonsScreen> {
       if (kIsWeb) {
         // Sur Web, utiliser un téléchargement direct
         try {
-          final blob = html.Blob([bytes], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)..setAttribute('download', filename);
-          anchor.click();
-          html.Url.revokeObjectUrl(url);
+          telechargerFichier(
+            bytes,
+            filename,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          );
 
           safeSnackbar(
             'Succès',

@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'dart:html' as html show AnchorElement, Blob, Url;
+import '../../utils/telechargement_fichier.dart';
 import 'client_form_dialog.dart';
 
 class ClientsListScreen extends StatefulWidget {
@@ -151,14 +151,11 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
       final filename = 'Clients_${DateFormat('yyyy-MM-dd_HHmm').format(DateTime.now())}.xlsx';
 
       if (kIsWeb) {
-        final blob = html.Blob(
-          [bytes],
+        telechargerFichier(
+          bytes,
+          filename,
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         );
-        final url = html.Url.createObjectUrlFromBlob(blob);
-        final anchor = html.AnchorElement(href: url)..setAttribute('download', filename);
-        anchor.click();
-        html.Url.revokeObjectUrl(url);
       } else {
         final dir = await getTemporaryDirectory();
         final file = File('${dir.path}/$filename');

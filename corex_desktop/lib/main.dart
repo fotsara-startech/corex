@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:corex_shared/corex_shared.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -29,13 +29,31 @@ import 'utils/cache_cleaner.dart';
 // Import conditionnel pour l'initialisation desktop/web
 import 'desktop_init.dart' if (dart.library.html) 'web_init.dart';
 
+/// Vrai sur Windows, macOS et Linux uniquement.
+bool get _estDesktop =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.linux);
+
+/// Titre de l'application.
+///
+/// Sur téléphone il s'affiche dans la liste des applications récentes : il
+/// doit y être « COREX », comme sous l'icône. Windows et le web conservent
+/// « COREX Desktop », inchangé.
+String get _titreApp => (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ? 'COREX' : 'COREX Desktop';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   print('🚀 [COREX] Demarrage de l\'application...');
 
-  // Configuration de la fenetre Windows (desktop seulement)
-  if (!kIsWeb) {
+  // Configuration de la fenetre (desktop uniquement).
+  //
+  // window_manager n'a pas d'implementation Android/iOS : sur mobile l'appel
+  // leve une MissingPluginException. Le test porte donc sur la plateforme
+  // reelle, et non sur le seul `!kIsWeb` qui englobait aussi Android.
+  if (_estDesktop) {
     try {
       await initializeDesktopWindow();
     } catch (e) {
@@ -342,7 +360,7 @@ class CorexDesktopApp extends StatelessWidget {
           // Afficher un écran de chargement pendant l'initialisation
           if (snapshot.connectionState == ConnectionState.waiting) {
             return MaterialApp(
-              title: 'COREX Desktop',
+              title: _titreApp,
               theme: corexTheme,
               debugShowCheckedModeBanner: false,
               home: const Scaffold(
@@ -370,7 +388,7 @@ class CorexDesktopApp extends StatelessWidget {
 
           // Une fois l'initialisation terminée, afficher l'app GetX
           return GetMaterialApp(
-            title: 'COREX Desktop',
+            title: _titreApp,
             theme: corexTheme,
             debugShowCheckedModeBanner: false,
             locale: const Locale('fr', 'FR'),

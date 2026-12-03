@@ -20,10 +20,7 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for android - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return android;
       case TargetPlatform.iOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for ios - '
@@ -54,6 +51,30 @@ class DefaultFirebaseOptions {
     messagingSenderId: '139054120092',
     projectId: 'corex-a1c1e',
     authDomain: 'corex-a1c1e.firebaseapp.com',
+    databaseURL: 'https://corex-a1c1e-default-rtdb.europe-west1.firebasedatabase.app',
+    storageBucket: 'corex-a1c1e.firebasestorage.app',
+  );
+
+  /// Android.
+  ///
+  /// Options reprises de l'application Android existante (corex_mobile) :
+  /// c'est le meme projet Firebase `corex-a1c1e`, donc la meme base et les
+  /// memes comptes.
+  ///
+  /// La configuration est passee explicitement a Firebase.initializeApp,
+  /// sans `google-services.json` ni plugin Gradle : ce fichier n'enregistre
+  /// que le package `com.example.corex_mobile`, et le plugin ferait echouer
+  /// la compilation pour tout autre identifiant.
+  ///
+  /// Suffisant pour l'authentification par email et Firestore. En revanche,
+  /// tout ce qui s'appuie sur l'empreinte SHA de l'application (connexion
+  /// Google, authentification par telephone, App Check) exigera d'enregistrer
+  /// `com.example.corex_desktop` dans la console Firebase.
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyAduths1dalv3IcdZuix7c4uV8Yjs-9t74',
+    appId: '1:139054120092:android:e0ad99bc35765793514159',
+    messagingSenderId: '139054120092',
+    projectId: 'corex-a1c1e',
     databaseURL: 'https://corex-a1c1e-default-rtdb.europe-west1.firebasedatabase.app',
     storageBucket: 'corex-a1c1e.firebasestorage.app',
   );

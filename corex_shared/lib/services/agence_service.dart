@@ -1,8 +1,21 @@
 import 'package:get/get.dart';
 import '../models/agence_model.dart';
+import '../utils/cache_ttl.dart';
 import 'firebase_service.dart';
 
 class AgenceService extends GetxService {
+  // La liste des agences change très rarement et était relue à chaque
+  // ouverture du tableau de bord. Variante avec cache pour l'AFFICHAGE ;
+  // les écrans de gestion des agences gardent getAllAgences (toujours frais).
+  final CacheTtl<List<AgenceModel>> _cacheListe = CacheTtl(ttl: const Duration(minutes: 10));
+
+  /// Toutes les agences, depuis le cache s'il est frais (10 min).
+  Future<List<AgenceModel>> getAllAgencesCached() {
+    return _cacheListe.obtenir('toutes', getAllAgences);
+  }
+
+  void invaliderCache() => _cacheListe.invalider();
+
   Future<List<AgenceModel>> getAllAgences() async {
     print('📥 [AGENCE_SERVICE] Récupération de toutes les agences...');
     final snapshot = await FirebaseService.agences.get();
@@ -24,12 +37,14 @@ class AgenceService extends GetxService {
   Future<void> createAgence(AgenceModel agence) async {
     print('➕ [AGENCE_SERVICE] Création agence: ${agence.nom}');
     await FirebaseService.agences.doc(agence.id).set(agence.toFirestore());
+    _cacheListe.invalider();
     print('✅ [AGENCE_SERVICE] Agence créée');
   }
 
   Future<void> updateAgence(String agenceId, Map<String, dynamic> data) async {
     print('📝 [AGENCE_SERVICE] Mise à jour agence: $agenceId');
     await FirebaseService.agences.doc(agenceId).update(data);
+    _cacheListe.invalider();
     print('✅ [AGENCE_SERVICE] Agence mise à jour');
   }
 
@@ -38,12 +53,14 @@ class AgenceService extends GetxService {
     await FirebaseService.agences.doc(agenceId).update({
       'isActive': isActive,
     });
+    _cacheListe.invalider();
     print('✅ [AGENCE_SERVICE] Statut agence modifié');
   }
 
   Future<void> deleteAgence(String agenceId) async {
     print('🗑️ [AGENCE_SERVICE] Suppression agence: $agenceId');
     await FirebaseService.agences.doc(agenceId).delete();
+    _cacheListe.invalider();
     print('✅ [AGENCE_SERVICE] Agence supprimée');
   }
 
