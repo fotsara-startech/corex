@@ -1,3 +1,5 @@
+import 'statuts_colis.dart';
+
 /// Types de livraison disponibles dans le système COREX
 class TypesLivraison {
   /// Livraison finale au destinataire
@@ -33,6 +35,46 @@ class TypesLivraison {
         return 'Récupération depuis agence de transport';
       default:
         return 'Type inconnu';
+    }
+  }
+
+  /// Statut du colis une fois la livraison de ce type CONFIRMÉE par le coursier.
+  ///
+  /// Seule la livraison finale livre le colis. Les deux autres types ne sont
+  /// que des étapes du parcours :
+  /// - expédition : le colis vient d'être remis à l'agence de transport, il
+  ///   voyage désormais vers la ville de destination → `enTransit` ;
+  /// - récupération : le colis est de retour au bureau de la ville de
+  ///   destination → `arriveDestination`.
+  ///
+  /// `enTransit` et non `deposeAgence` : ce dernier existe dans les constantes
+  /// mais n'a aucune transition dans la machine à états (suivi_controller),
+  /// un colis qui y entrerait n'aurait plus aucun statut suivant proposé.
+  ///
+  /// Un type inconnu ou ancien retombe sur `livre`, comportement historique,
+  /// pour ne pas changer celui des livraisons déjà enregistrées.
+  static String statutColisApresConfirmation(String type) {
+    switch (type) {
+      case expedition:
+        return StatutsColis.enTransit;
+      case recuperation:
+        return StatutsColis.arriveDestination;
+      case livraisonFinale:
+      default:
+        return StatutsColis.livre;
+    }
+  }
+
+  /// Commentaire ajouté à l'historique du colis à la confirmation.
+  static String commentaireConfirmation(String type) {
+    switch (type) {
+      case expedition:
+        return 'Colis remis à l\'agence de transport';
+      case recuperation:
+        return 'Colis récupéré à l\'agence de transport';
+      case livraisonFinale:
+      default:
+        return 'Colis livré avec succès';
     }
   }
 

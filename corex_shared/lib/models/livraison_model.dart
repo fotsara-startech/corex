@@ -20,6 +20,29 @@ class LivraisonModel {
   final DateTime? datePaiementCollecte; // Date de collecte du paiement
   final String typeLivraison; // expedition, recuperation, livraison_finale
 
+  /// Valeur stockée dans [zone] quand le colis n'appartient à aucune zone de
+  /// livraison. C'est un libellé lisible et non une chaîne vide : les écrans
+  /// affichent `zone` tel quel quand ils ne retrouvent pas de nom de zone.
+  static const String zoneHorsZone = 'Hors zone';
+
+  /// Zone à enregistrer pour la livraison d'un colis.
+  ///
+  /// À la collecte, la zone n'est demandée QUE pour le mode « domicile » (c'est
+  /// elle qui fixe le tarif). Un colis expédié par agence de transport, ou
+  /// retiré au bureau, n'en a donc jamais. Exiger une zone pour tous les colis
+  /// rendait impossible l'attribution d'une expédition.
+  ///
+  /// - zone renseignée : on la reprend, quel que soit le mode ;
+  /// - pas de zone et mode « domicile » : erreur, la donnée est incomplète ;
+  /// - pas de zone et autre mode : [zoneHorsZone].
+  static String zonePourAttribution({required String? zoneId, required String modeLivraison}) {
+    if (zoneId != null && zoneId.isNotEmpty) return zoneId;
+    if (modeLivraison == 'domicile') {
+      throw Exception('Le colis n\'a pas de zone définie');
+    }
+    return zoneHorsZone;
+  }
+
   LivraisonModel({
     required this.id,
     required this.colisId,

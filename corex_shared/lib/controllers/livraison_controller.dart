@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../models/livraison_model.dart';
 import '../models/colis_model.dart';
 import '../models/user_model.dart';
+import '../constants/types_livraison.dart';
 import '../services/livraison_service.dart';
 import '../services/colis_service.dart';
 import 'auth_controller.dart';
@@ -72,10 +73,13 @@ class LivraisonController extends GetxController {
         throw Exception('Le coursier sélectionné n\'est pas actif');
       }
 
-      // Validation: zone compatible (si applicable)
-      if (colis.zoneId == null || colis.zoneId!.isEmpty) {
-        throw Exception('Le colis n\'a pas de zone définie');
-      }
+      // Zone : obligatoire pour une livraison à domicile uniquement. Un colis
+      // expédié par agence de transport n'a pas de zone (elle n'est demandée
+      // qu'en mode domicile) : le refuser empêchait toute expédition.
+      final zone = LivraisonModel.zonePourAttribution(
+        zoneId: colis.zoneId,
+        modeLivraison: colis.modeLivraison,
+      );
 
       // Créer la livraison
       final livraison = LivraisonModel(
@@ -83,7 +87,7 @@ class LivraisonController extends GetxController {
         colisId: colis.id,
         coursierId: coursier.id,
         agenceId: user.agenceId!,
-        zone: colis.zoneId!,
+        zone: zone,
         dateCreation: DateTime.now(),
         statut: 'enAttente',
         typeLivraison: typeLivraison,
@@ -234,15 +238,25 @@ class LivraisonController extends GetxController {
         updateData['datePaiementCollecte'] = DateTime.now();
       }
 
+      // Type de la livraison confirmée : la liste déjà chargée suffit presque
+      // toujours (aucune lecture), la base n'est interrogée qu'en secours.
+      var typeLivraison = livraisonsList.firstWhereOrNull((l) => l.id == livraisonId)?.typeLivraison;
+      typeLivraison ??= (await _livraisonService.getLivraisonById(livraisonId))?.typeLivraison;
+      typeLivraison ??= TypesLivraison.livraisonFinale;
+
       // Mettre à jour la livraison
       await _livraisonService.updateLivraison(livraisonId, updateData);
 
-      // Mettre à jour le statut du colis en "livre"
+      // Statut du colis selon le type de livraison. Auparavant il passait
+      // toujours à « livré » : confirmer une EXPÉDITION (colis simplement remis
+      // à l'agence de transport) le déclarait livré, envoyait au client un
+      // message « colis livré », et le sortait de l'écran d'attribution, donc
+      // l'étape suivante ne pouvait plus être attribuée.
       await _colisService.updateStatut(
         colisId,
-        'livre',
+        TypesLivraison.statutColisApresConfirmation(typeLivraison),
         user.id,
-        'Colis livré avec succès',
+        TypesLivraison.commentaireConfirmation(typeLivraison),
       );
 
       // Créer une transaction si paiement collecté

@@ -500,7 +500,9 @@ class PdgDashboardController extends GetxController {
       agencesActives.value = _snap.agences.where((a) => a.isActive).length;
 
       // Zones desservies (approximation basée sur les livraisons)
-      final zones = _livraisonsPeriode(debut, fin).map((l) => l.zone).toSet();
+      // « Hors zone » (expéditions, retraits au bureau) n'est pas une zone
+      // desservie : ne pas la compter.
+      final zones = _livraisonsPeriode(debut, fin).map((l) => l.zone).where((z) => z.isNotEmpty && z != LivraisonModel.zoneHorsZone).toSet();
       zonesDesservies.value = zones.length;
 
       print('✅ [PDG_DASHBOARD] KPIs croissance chargés: Clients Actifs=${clientsActifs.value}, Agences=${agencesActives.value}');
