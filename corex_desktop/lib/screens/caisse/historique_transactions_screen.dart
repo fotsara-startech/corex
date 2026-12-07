@@ -4,7 +4,15 @@ import 'package:corex_shared/controllers/transaction_controller.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/models/transaction_model.dart';
 import 'package:corex_shared/services/user_service.dart';
+import 'package:corex_shared/services/agence_service.dart';
+import 'package:corex_shared/utils/caisse_export.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../utils/caisse_excel.dart';
+import '../../utils/telechargement_fichier.dart';
 
 class HistoriqueTransactionsScreen extends StatefulWidget {
   const HistoriqueTransactionsScreen({Key? key}) : super(key: key);
@@ -135,6 +143,94 @@ class _HistoriqueTransactionsScreenState extends State<HistoriqueTransactionsScr
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Export Excel
+  // -------------------------------------------------------------------------
+
+  String get _libellePeriode {
+    final fmt = DateFormat('dd/MM/yyyy');
+    if (_dateDebut != null && _dateFin != null) {
+      return 'du ${fmt.format(_dateDebut!)} au ${fmt.format(_dateFin!)}';
+    }
+    if (_dateDebut != null) return 'à partir du ${fmt.format(_dateDebut!)}';
+    if (_dateFin != null) return 'jusqu\'au ${fmt.format(_dateFin!)}';
+    return 'Toutes les dates';
+  }
+
+  String get _libelleFiltres {
+    final parties = <String>[];
+    if (_typeFiltre == 'recette') parties.add('Recettes uniquement');
+    if (_typeFiltre == 'depense') parties.add('Dépenses uniquement');
+    if (_categorieFiltre != null) parties.add('Catégorie : $_categorieFiltre');
+    return parties.isEmpty ? 'Aucun filtre' : parties.join(', ');
+  }
+
+  void _message(String texte, {bool erreur = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(texte), backgroundColor: erreur ? Colors.red : Colors.green),
+    );
+  }
+
+  /// Exporte au format Excel EXACTEMENT ce qui est affiché : mêmes filtres de
+  /// date, de type et de catégorie, donc mêmes totaux que l'écran.
+  Future<void> _exporterExcel() async {
+    final transactions = _filteredTransactions;
+    if (transactions.isEmpty) {
+      _message('Aucune opération à exporter avec ces filtres.', erreur: true);
+      return;
+    }
+
+    try {
+      final user = Get.find<AuthController>().currentUser.value;
+
+      // Nom de l'agence : un libellé plutôt qu'un identifiant dans l'en-tête.
+      var nomAgence = user?.agenceId ?? '—';
+      try {
+        if (user?.agenceId != null) {
+          final agence = await Get.find<AgenceService>().getAgenceById(user!.agenceId!);
+          if (agence != null) nomAgence = agence.nom;
+        }
+      } catch (_) {}
+
+      final export = CaisseExport.depuis(transactions: transactions, auteurs: _usersMap);
+      final octets = construireClasseurCaisse(
+        export: export,
+        infos: InfosExportCaisse(
+          agence: nomAgence,
+          periode: _libellePeriode,
+          filtres: _libelleFiltres,
+          genereLe: DateTime.now(),
+          genereePar: user?.nomComplet ?? '',
+        ),
+      );
+      if (octets == null) {
+        _message('Impossible de générer le fichier Excel.', erreur: true);
+        return;
+      }
+
+      final horodatage = DateFormat('yyyy-MM-dd_HHmm').format(DateTime.now());
+      final nomFichier = 'Caisse_$horodatage.xlsx';
+
+      if (kIsWeb) {
+        telechargerFichier(
+          octets,
+          nomFichier,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+      } else {
+        final dossier = await getTemporaryDirectory();
+        final fichier = File('${dossier.path}/$nomFichier');
+        await fichier.writeAsBytes(octets);
+        await Share.shareXFiles([XFile(fichier.path)], subject: nomFichier);
+      }
+
+      _message('Export Excel prêt (${transactions.length} opérations).');
+    } catch (e) {
+      _message('Impossible d\'exporter : $e', erreur: true);
+    }
+  }
+
   List<Widget> _buildPeriodeChips() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -229,6 +325,16 @@ class _HistoriqueTransactionsScreenState extends State<HistoriqueTransactionsScr
       appBar: AppBar(
         title: const Text('Historique des Transactions'),
         backgroundColor: const Color(0xFF2E7D32),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: _exporterExcel,
+              icon: const Icon(Icons.file_download, color: Colors.white),
+              label: const Text('Exporter Excel', style: TextStyle(color: Colors.white)),
+            ),
+          ),
+        ],
       ),
       body: Obx(() {
         if (transactionController.isLoading.value) {

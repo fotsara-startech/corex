@@ -81,3 +81,4 @@ export 'utils/marge_calculator.dart';
 export 'utils/app_permissions.dart';
 export 'utils/safe_snackbar.dart';
 export 'utils/cache_ttl.dart';
+export 'utils/caisse_export.dart';
