@@ -1,5 +1,22 @@
 {
   "projects": {
-    "default": "corex-a1c1e"
+    "default": "corex-a1c1e",
+    "production": "corex-a1c1e",
+    "test": "corex-test"
+  },
+  "targets": {
+    "corex-a1c1e": {
+      "hosting": {
+        "app": [
+          "corex-a1c1e"
+        ],
+        "client": [
+          "corex-client"
+        ],
+        "site": [
+          "corex-site"
+        ]
+      }
+    }
   }
 }
