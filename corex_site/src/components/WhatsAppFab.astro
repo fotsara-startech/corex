@@ -1,0 +1,17 @@
+---
+import WhatsAppIcon from './WhatsAppIcon.astro';
+import { site } from '../data/site';
+---
+
+<a class="wa" href={site.whatsapp} target="_blank" rel="noopener" aria-label="Nous écrire sur WhatsApp">
+  <WhatsAppIcon size={28} />
+</a>
+
+<style>
+  .wa {
+    position: fixed; right: 22px; bottom: 22px; z-index: 70; background: #25D366; color: #fff;
+    width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(37,211,102,.4); transition: .2s;
+  }
+  .wa:hover { transform: scale(1.07); }
+</style>

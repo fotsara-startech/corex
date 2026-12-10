@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Palette COREX (cf. README : vert #2E7D32, noir #212121, blanc).
+   `static` : les variables sont toujours émises, même si aucune utilitaire
+   Tailwind ne les référence encore. */
+@theme static {
+  --color-vert: #2E7D32;
+  --color-vert-fonce: #1B5E20;
+  --color-vert-clair: #E8F5E9;
+  --color-vert-vif: #43A047;
+  --color-noir: #212121;
+  --color-gris: #5F6368;
+  --color-gris-clair: #9AA0A6;
+  --color-bord: #E4E7E4;
+  --color-fond: #F7F9F7;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  --vert: var(--color-vert);
+  --vert-fonce: var(--color-vert-fonce);
+  --vert-clair: var(--color-vert-clair);
+  --vert-vif: var(--color-vert-vif);
+  --noir: var(--color-noir);
+  --gris: var(--color-gris);
+  --gris-clair: var(--color-gris-clair);
+  --bord: var(--color-bord);
+  --fond: var(--color-fond);
+  --r: 14px;
+  --ombre: 0 1px 2px rgba(33,33,33,.06), 0 8px 24px rgba(33,33,33,.06);
+  --ombre-f: 0 2px 4px rgba(27,94,32,.1), 0 16px 40px rgba(27,94,32,.14);
+  --max: 1180px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  color: var(--noir);
+  background: #fff;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; font-weight: 800; }
+section { padding: 88px 0; }
+@media (max-width: 620px) { section { padding: 60px 0; } }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.hidden { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 600; font-size: 15px; padding: 13px 22px;
+  border-radius: 10px; border: 1px solid transparent;
+  cursor: pointer; transition: .18s; font-family: inherit; white-space: nowrap;
+}
+.btn-p { background: var(--vert); color: #fff; box-shadow: 0 1px 2px rgba(27,94,32,.2); }
+.btn-p:hover { background: var(--vert-fonce); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(27,94,32,.28); }
+.btn-s { background: #fff; color: var(--noir); border-color: var(--bord); }
+.btn-s:hover { border-color: var(--vert); color: var(--vert-fonce); }
+.btn-w { background: #25D366; color: #fff; }
+.btn-w:hover { background: #1da851; }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--vert-fonce); background: var(--vert-clair);
+  padding: 7px 14px; border-radius: 100px;
+}
+
+.s-head { max-width: 640px; margin-bottom: 48px; }
+.s-head h2 { font-size: clamp(28px, 4vw, 40px); margin: 16px 0 14px; }
+.s-head p { color: var(--gris); font-size: 17px; }

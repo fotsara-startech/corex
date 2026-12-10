@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COREX SARL — Collecte, expédition et livraison de colis au Cameroun</title>
+<meta name="description" content="COREX SARL assure la collecte, l'expédition inter-villes via agences de voyage partenaires, le suivi en temps réel et la livraison à domicile de vos colis partout au Cameroun.">
+<link rel="icon" href="logo-corex.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --vert:#2E7D32; --vert-fonce:#1B5E20; --vert-clair:#E8F5E9; --vert-vif:#43A047;
+  --noir:#212121; --gris:#5F6368; --gris-clair:#9AA0A6;
+  --bord:#E4E7E4; --fond:#F7F9F7; --blanc:#fff;
+  --r:14px; --ombre:0 1px 2px rgba(33,33,33,.06),0 8px 24px rgba(33,33,33,.06);
+  --ombre-f:0 2px 4px rgba(27,94,32,.1),0 16px 40px rgba(27,94,32,.14);
+  --max:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--noir);background:var(--blanc);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:13px 22px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:.18s;font-family:inherit;white-space:nowrap}
+.btn-p{background:var(--vert);color:#fff;box-shadow:0 1px 2px rgba(27,94,32,.2)}
+.btn-p:hover{background:var(--vert-fonce);transform:translateY(-1px);box-shadow:0 6px 18px rgba(27,94,32,.28)}
+.btn-s{background:#fff;color:var(--noir);border-color:var(--bord)}
+.btn-s:hover{border-color:var(--vert);color:var(--vert-fonce)}
+.btn-w{background:#25D366;color:#fff}
+.btn-w:hover{background:#1da851}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--vert-fonce);background:var(--vert-clair);padding:7px 14px;border-radius:100px}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.15;font-weight:800}
+.s-head{max-width:640px;margin-bottom:48px}
+.s-head h2{font-size:clamp(28px,4vw,40px);margin:16px 0 14px}
+.s-head p{color:var(--gris);font-size:17px}
+section{padding:88px 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+/* ---------- TOPBAR ---------- */
+.topbar{background:var(--noir);color:#D8DBD8;font-size:13.5px}
+.topbar .wrap{display:flex;justify-content:space-between;align-items:center;height:42px;gap:16px}
+.topbar a:hover{color:#fff}
+.tb-l,.tb-r{display:flex;align-items:center;gap:22px}
+.tb-i{display:inline-flex;align-items:center;gap:7px}
+.lang{display:flex;gap:4px;align-items:center}
+.lang b{color:#fff}
+
+/* ---------- HEADER ---------- */
+header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--bord)}
+header .wrap{display:flex;align-items:center;gap:36px;height:76px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:21px;letter-spacing:-.03em}
+.logo img{height:40px;width:auto}
+.logo span small{display:block;font-size:10.5px;font-weight:600;color:var(--gris-clair);letter-spacing:.09em;text-transform:uppercase;line-height:1}
+nav{display:flex;gap:28px;margin-left:auto;font-size:15px;font-weight:500}
+nav a{padding:6px 0;border-bottom:2px solid transparent;color:#3C4043}
+nav a:hover{color:var(--vert-fonce);border-color:var(--vert)}
+.h-cta{display:flex;gap:10px;align-items:center}
+.burger{display:none;background:none;border:0;cursor:pointer;padding:8px;margin-left:auto}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;padding:76px 0 64px;background:
+  radial-gradient(900px 440px at 88% -8%,#E8F5E9 0%,rgba(232,245,233,0) 62%),
+  linear-gradient(180deg,#fff 0%,var(--fond) 100%);overflow:hidden}
+.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--bord) 1px,transparent 1px),linear-gradient(90deg,var(--bord) 1px,transparent 1px);background-size:56px 56px;opacity:.33;-webkit-mask-image:radial-gradient(760px 420px at 78% 12%,#000,transparent 72%);mask-image:radial-gradient(760px 420px at 78% 12%,#000,transparent 72%);pointer-events:none}
+.hero .wrap{position:relative;z-index:2}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:start}
+.hero h1{font-size:clamp(34px,5vw,56px);margin:20px 0 20px}
+.hero h1 em{font-style:normal;color:var(--vert)}
+.hero .lead{font-size:18.5px;color:var(--gris);max-width:520px;margin-bottom:28px}
+.hero-pts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:32px;font-size:14.5px;font-weight:500;color:#3C4043}
+.hero-pts span{display:inline-flex;align-items:center;gap:8px}
+.hero-act{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ---------- VISUEL HERO ---------- */
+.hero-visual{position:relative;padding:8px 0 0}
+.hv-panel{position:relative;width:100%;aspect-ratio:1/1;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(27,94,32,.22);
+  background:linear-gradient(107deg,var(--noir) 0 42%,var(--vert) 42% 100%)}
+.hv-panel:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.5px);background-size:22px 22px;opacity:.6}
+.hv-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3}
+.hv-illus{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.hv-tag{position:absolute;left:26px;bottom:24px;z-index:4;color:#fff;font-size:15px;font-weight:600;letter-spacing:-.01em;text-shadow:0 1px 10px rgba(0,0,0,.3)}
+.hv-tag small{display:block;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.72);letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.hv-card{position:absolute;z-index:5;background:#fff;border:1px solid var(--bord);border-radius:14px;padding:13px 16px;box-shadow:0 10px 30px rgba(33,33,33,.14);display:flex;gap:11px;align-items:center}
+.hv-card b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em}
+.hv-card small{display:block;font-size:12.5px;color:var(--gris)}
+.hv-ic{width:34px;height:34px;border-radius:9px;background:var(--vert-clair);color:var(--vert-fonce);display:grid;place-items:center;flex:0 0 auto}
+.hv-c1{top:22px;left:-26px}
+.hv-c2{bottom:46px;right:-22px}
+.hv-bar{width:92px;height:5px;border-radius:3px;background:var(--bord);margin-top:6px;overflow:hidden}
+.hv-bar i{display:block;height:100%;width:72%;border-radius:3px;background:var(--vert)}
+
+/* ---------- SECTION SUIVI ---------- */
+.suivi{background:var(--fond);border-top:1px solid var(--bord);border-bottom:1px solid var(--bord)}
+.suivi-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:52px;align-items:start}
+.suivi-grid h2{font-size:clamp(26px,3.6vw,36px);margin:16px 0 14px}
+.suivi-grid .lead{color:var(--gris);font-size:17px}
+.suivi-list{list-style:none;margin-top:26px;display:grid;gap:14px}
+.suivi-list li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.suivi-list svg{flex:0 0 auto;margin-top:3px}
+.suivi-list b{display:block;font-weight:600}
+.suivi-list small{color:var(--gris);font-size:14px}
+
+/* ---------- CARTE DE SUIVI ---------- */
+.track-card{background:#fff;border:1px solid var(--bord);border-radius:20px;box-shadow:var(--ombre-f);overflow:hidden}
+.track-top{padding:26px 26px 22px;border-bottom:1px solid var(--bord)}
+.track-top h3{font-size:19px;display:flex;align-items:center;gap:10px}
+.track-top p{font-size:14px;color:var(--gris);margin-top:7px}
+.track-form{display:flex;gap:10px;margin-top:18px}
+.track-form input{flex:1;min-width:0;font:inherit;font-size:15.5px;padding:13px 15px;border:1.5px solid var(--bord);border-radius:10px;background:var(--fond);transition:.15s}
+.track-form input:focus{outline:0;border-color:var(--vert);background:#fff;box-shadow:0 0 0 4px rgba(46,125,50,.1)}
+.track-ex{font-size:12.5px;color:var(--gris-clair);margin-top:11px}
+.track-ex b{color:var(--vert-fonce);cursor:pointer;border-bottom:1px dashed var(--vert);font-weight:600}
+.track-body{padding:26px}
+.track-empty{display:flex;gap:14px;align-items:flex-start;font-size:14px;color:var(--gris);background:var(--fond);border:1px dashed var(--bord);border-radius:12px;padding:18px}
+.track-empty svg{flex:0 0 auto;margin-top:2px}
+
+.res-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px}
+.res-num{font-size:13px;font-weight:600;color:var(--gris);letter-spacing:.05em}
+.res-head h4{font-size:22px;letter-spacing:-.02em;margin-top:4px}
+.badge{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:100px;background:var(--vert-clair);color:var(--vert-fonce);white-space:nowrap}
+.badge.alt{background:#FFF4E5;color:#A2560B}
+.res-meta{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bord);border:1px solid var(--bord);border-radius:12px;overflow:hidden;margin:18px 0 24px}
+.res-meta div{background:#fff;padding:13px 15px}
+.res-meta dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--gris-clair);font-weight:600}
+.res-meta dd{font-size:15px;font-weight:600;margin-top:3px}
+.tl{list-style:none;position:relative;padding-left:30px}
+.tl:before{content:"";position:absolute;left:8.5px;top:9px;bottom:14px;width:2px;background:var(--bord)}
+.tl li{position:relative;padding-bottom:22px}
+.tl li:last-child{padding-bottom:0}
+.tl li:before{content:"";position:absolute;left:-30px;top:5px;width:19px;height:19px;border-radius:50%;background:#fff;border:2px solid var(--bord);box-sizing:border-box}
+.tl li.ok:before{background:var(--vert);border-color:var(--vert);box-shadow:0 0 0 4px rgba(46,125,50,.14)}
+.tl li.ok:after{content:"";position:absolute;left:-24px;top:10px;width:5px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tl li.now:before{background:#fff;border-color:var(--vert);box-shadow:0 0 0 4px rgba(46,125,50,.14)}
+.tl li.now:after{content:"";position:absolute;left:-24.5px;top:10.5px;width:8px;height:8px;border-radius:50%;background:var(--vert);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tl b{display:block;font-size:15px;font-weight:600}
+.tl li.todo b{color:var(--gris-clair);font-weight:500}
+.tl small{font-size:13px;color:var(--gris)}
+.res-act{display:flex;gap:10px;margin-top:24px;padding-top:20px;border-top:1px solid var(--bord);flex-wrap:wrap}
+.hidden{display:none}
+
+/* ---------- BANDEAU CONFIANCE ---------- */
+.trust{padding:34px 0;border-top:1px solid var(--bord);border-bottom:1px solid var(--bord);background:#fff}
+.trust p{text-align:center;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--gris-clair);font-weight:600;margin-bottom:22px}
+.trust-row{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.pill{border:1px solid var(--bord);border-radius:10px;padding:11px 20px;font-weight:700;font-size:15px;color:#4A4F4A;background:var(--fond)}
+
+/* ---------- SERVICES ---------- */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{border:1px solid var(--bord);border-radius:var(--r);padding:28px 24px 26px;background:#fff;transition:.2s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--vert);transform:translateY(-3px);box-shadow:var(--ombre)}
+.card .ic{width:46px;height:46px;border-radius:12px;background:var(--vert-clair);color:var(--vert-fonce);display:grid;place-items:center;margin-bottom:18px}
+.card h3{font-size:17.5px;margin-bottom:9px}
+.card p{font-size:14.5px;color:var(--gris)}
+.card ul{list-style:none;margin-top:14px;font-size:13.5px;color:#3C4043}
+.card li{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
+.card li svg{flex:0 0 auto;margin-top:5px}
+
+/* ---------- ETAPES ---------- */
+.steps{background:var(--noir);color:#fff}
+.steps .s-head h2{color:#fff}
+.steps .s-head p{color:#A8ADA8}
+.steps .eyebrow{background:rgba(67,160,71,.18);color:#8BC98E}
+.step-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid #333;border-radius:var(--r);overflow:hidden}
+.step{padding:30px 26px;border-right:1px solid #333;position:relative}
+.step:last-child{border-right:0}
+.step i{font-style:normal;font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--vert-vif)}
+.step h3{font-size:17px;margin:12px 0 9px}
+.step p{font-size:14.5px;color:#A8ADA8}
+
+/* ---------- TARIFS ---------- */
+.tarifs{background:var(--fond)}
+.t-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:start}
+.t-card{background:#fff;border:1px solid var(--bord);border-radius:var(--r);padding:28px}
+.t-card.hot{border:2px solid var(--vert);box-shadow:var(--ombre-f);position:relative}
+.t-tag{position:absolute;top:-13px;left:28px;background:var(--vert);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:100px;letter-spacing:.03em}
+.t-card h3{font-size:18px}
+.t-card .sub{font-size:14px;color:var(--gris);margin-top:5px}
+.t-prix{font-size:38px;font-weight:800;letter-spacing:-.03em;margin:18px 0 2px;color:var(--vert-fonce)}
+.t-prix sup{font-size:16px;font-weight:600;vertical-align:super;margin-left:2px}
+.t-prix small{display:block;font-size:13.5px;font-weight:500;color:var(--gris);letter-spacing:0}
+.t-card ul{list-style:none;margin:22px 0 0;border-top:1px solid var(--bord);padding-top:18px;font-size:14.5px}
+.t-card li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;color:#3C4043}
+.t-card li svg{flex:0 0 auto;margin-top:5px}
+.t-note{margin-top:28px;font-size:14px;color:var(--gris);background:#fff;border:1px solid var(--bord);border-left:3px solid var(--vert);border-radius:10px;padding:16px 20px}
+
+/* ---------- CHIFFRES ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--bord);border:1px solid var(--bord);border-radius:var(--r);overflow:hidden}
+.stat{background:#fff;padding:32px 26px}
+.stat b{display:block;font-size:40px;font-weight:800;letter-spacing:-.04em;color:var(--vert-fonce);line-height:1}
+.stat span{display:block;font-size:14.5px;color:var(--gris);margin-top:8px}
+
+/* ---------- COUVERTURE ---------- */
+.cov-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.villes{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+.ville{border:1px solid var(--bord);background:#fff;border-radius:100px;padding:8px 16px;font-size:14px;font-weight:500}
+.ville.hub{background:var(--vert-clair);border-color:#C8E6C9;color:var(--vert-fonce);font-weight:700}
+.map{aspect-ratio:4/3;border:1px solid var(--bord);border-radius:var(--r);background:
+  radial-gradient(circle at 30% 42%,rgba(46,125,50,.16),transparent 26%),
+  radial-gradient(circle at 62% 24%,rgba(46,125,50,.14),transparent 22%),
+  radial-gradient(circle at 48% 70%,rgba(46,125,50,.1),transparent 20%),
+  var(--fond);display:grid;place-items:center;color:var(--gris-clair);font-size:13.5px;position:relative;overflow:hidden}
+.map:before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--bord) 1px,transparent 1px),linear-gradient(90deg,var(--bord) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
+.map span{position:relative;background:#fff;border:1px dashed var(--bord);padding:8px 16px;border-radius:8px}
+
+/* ---------- DEVIS ---------- */
+.devis{background:linear-gradient(135deg,var(--vert-fonce),var(--vert) 58%,#388E3C);color:#fff;border-radius:20px;padding:56px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;position:relative;overflow:hidden}
+.devis:before{content:"";position:absolute;right:-90px;top:-90px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.07)}
+.devis h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:16px;position:relative}
+.devis p{color:rgba(255,255,255,.88);font-size:17px;position:relative;max-width:460px}
+.d-form{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:var(--r);padding:24px;backdrop-filter:blur(6px)}
+.d-form label{display:block;font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.75);margin:0 0 6px}
+.d-form input,.d-form select{width:100%;font:inherit;font-size:15px;padding:11px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.95);color:var(--noir);margin-bottom:14px}
+.d-form input:focus,.d-form select:focus{outline:0;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.d-form .btn{width:100%;justify-content:center;background:#fff;color:var(--vert-fonce)}
+.d-form .btn:hover{background:var(--noir);color:#fff}
+.d-ok{font-size:13.5px;color:rgba(255,255,255,.8);margin-top:12px;text-align:center}
+
+/* ---------- FOOTER ---------- */
+footer{background:var(--noir);color:#A8ADA8;padding:64px 0 0;font-size:14.5px}
+.f-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px;padding-bottom:48px}
+.f-brand .logo{color:#fff;margin-bottom:16px}
+.f-brand .logo img{background:#fff;padding:4px 6px;border-radius:8px}
+.f-brand p{max-width:300px;margin-bottom:20px}
+.f-soc{display:flex;gap:10px}
+.f-soc a{width:38px;height:38px;border:1px solid #3A3A3A;border-radius:9px;display:grid;place-items:center;transition:.18s}
+.f-soc a:hover{background:var(--vert);border-color:var(--vert);color:#fff}
+footer h4{color:#fff;font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:16px}
+footer ul{list-style:none}
+footer li{padding:5px 0}
+footer a:hover{color:#fff}
+.f-pay{border-top:1px solid #333;padding:24px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.f-pay span{font-size:13px;color:#7A7F7A}
+.f-pay b{border:1px solid #3A3A3A;border-radius:7px;padding:7px 13px;font-size:13px;color:#C8CCC8;font-weight:600}
+.f-bot{border-top:1px solid #333;padding:22px 0;display:flex;justify-content:space-between;gap:16px;font-size:13.5px;color:#7A7F7A;flex-wrap:wrap}
+
+/* ---------- WHATSAPP FLOTTANT ---------- */
+.wa{position:fixed;right:22px;bottom:22px;z-index:70;background:#25D366;color:#fff;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 24px rgba(37,211,102,.4);transition:.2s}
+.wa:hover{transform:scale(1.07)}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:1000px){
+  .hero-grid,.cov-grid,.devis,.suivi-grid{grid-template-columns:1fr}
+  .hero-visual{width:100%;max-width:520px;margin:12px auto 0}
+  .hv-c1{left:0}
+  .hv-c2{right:0}
+  .cards,.step-grid,.t-grid,.stats,.f-grid{grid-template-columns:repeat(2,1fr)}
+  .step{border-bottom:1px solid #333}
+  .step:nth-child(2){border-right:0}
+  .devis{padding:36px}
+  .burger{display:block;order:3}
+  .h-cta{order:2;margin-left:auto}
+  nav{position:absolute;top:76px;left:0;right:0;background:#fff;border-bottom:1px solid var(--bord);flex-direction:column;gap:0;padding:8px 24px 16px;box-shadow:var(--ombre);display:none}
+  nav.open{display:flex}
+  nav a{padding:13px 0;border-bottom:1px solid var(--bord)}
+}
+@media(max-width:620px){
+  .topbar .tb-l .tb-i:last-child,.tb-r .lang,.tb-r a:nth-child(2){display:none}
+  .cards,.step-grid,.t-grid,.stats,.f-grid{grid-template-columns:1fr}
+  .h-cta .btn-s{display:none}
+  section{padding:60px 0}
+  .track-form{flex-direction:column}
+  .res-meta{grid-template-columns:1fr}
+  .step{border-right:0}
+  .hv-c1{top:12px;left:8px;transform:scale(.9);transform-origin:left top}
+  .hv-c2{bottom:14px;right:8px;transform:scale(.9);transform-origin:right bottom}
+  .hv-tag{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="wrap">
+    <div class="tb-l">
+      <a class="tb-i" href="tel:+237600000000">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .3 1.9.6 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.1a2 2 0 012.1-.5c.9.3 1.8.5 2.8.6a2 2 0 011.7 2z"/></svg>
+        +237 6 00 00 00 00
+      </a>
+      <span class="tb-i">Lun – Sam · 7h30 – 18h30</span>
+    </div>
+    <div class="tb-r">
+      <a href="#suivi">Suivre un colis</a>
+      <a href="#">Espace client</a>
+      <span class="lang"><b>FR</b> / EN</span>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="wrap">
+    <a class="logo" href="#">
+      <img src="logo-corex.png" alt="COREX SARL">
+      <span>COREX<small>SARL</small></span>
+    </a>
+    <nav id="nav">
+      <a href="#services">Services</a>
+      <a href="#etapes">Comment ça marche</a>
+      <a href="#tarifs">Tarifs</a>
+      <a href="#couverture">Nos agences</a>
+      <a href="#devis">Entreprises</a>
+    </nav>
+    <div class="h-cta">
+      <a class="btn btn-s" href="#devis">Demander un devis</a>
+      <a class="btn btn-p" href="#suivi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        Suivre mon colis
+      </a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="accueil">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="12"/></svg>
+          Intermédiation colis · Cameroun
+        </span>
+        <h1>Votre colis part aujourd'hui.<br>Vous savez <em>où il est</em> à chaque instant.</h1>
+        <p class="lead">COREX collecte vos colis chez vous, les expédie par nos agences de voyage partenaires et les livre à domicile — avec un numéro de suivi et un paiement à la livraison.</p>
+        <div class="hero-pts">
+          <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Collecte à domicile</span>
+          <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Suivi en temps réel</span>
+          <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Paiement à la livraison</span>
+          <span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Colis assurés</span>
+        </div>
+        <div class="hero-act">
+          <a class="btn btn-p" href="#etapes">Envoyer un colis</a>
+          <a class="btn btn-w" href="https://wa.me/237600000000" target="_blank" rel="noopener">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 20zm4.6-5.9c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.8 1-.8 1.9 0 1 .7 1.9.8 2 .1.2 1.4 2.2 3.5 3.1 1.8.7 2.3.7 2.7.6.5-.1 1.2-.5 1.4-1.1.2-.5.2-.9.1-1z"/></svg>
+            Écrire sur WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- VISUEL -->
+      <div class="hero-visual">
+        <div class="hv-panel">
+          <!-- Remplacez par une photo d'un coursier COREX : assets/hero-coursier.jpg -->
+          <img class="hv-photo" src="assets/hero-coursier.jpg" alt="Coursier COREX en livraison"
+               onerror="this.remove()">
+          <svg class="hv-illus" viewBox="0 0 480 420" fill="none" aria-hidden="true">
+            <!-- lignes de vitesse -->
+            <g stroke="#fff" stroke-opacity=".28" stroke-width="6" stroke-linecap="round">
+              <path d="M22 180h78"/><path d="M8 214h54"/><path d="M30 248h42"/>
+            </g>
+            <!-- ombre au sol -->
+            <ellipse cx="252" cy="364" rx="190" ry="15" fill="#000" fill-opacity=".18"/>
+            <!-- roues -->
+            <g>
+              <circle cx="120" cy="300" r="52" fill="#000" fill-opacity=".22" stroke="#fff" stroke-width="14"/>
+              <circle cx="120" cy="300" r="13" fill="#fff"/>
+              <circle cx="382" cy="300" r="52" fill="#000" fill-opacity=".22" stroke="#fff" stroke-width="14"/>
+              <circle cx="382" cy="300" r="13" fill="#fff"/>
+            </g>
+            <!-- caisse de livraison -->
+            <g>
+              <rect x="56" y="112" width="108" height="94" rx="11" fill="#fff"/>
+              <rect x="68" y="124" width="84" height="70" rx="6" fill="#2E7D32" fill-opacity=".22"/>
+              <path d="M110 138v42M89 159h42" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+              <rect x="62" y="202" width="96" height="14" rx="7" fill="#fff" fill-opacity=".6"/>
+            </g>
+            <!-- carrosserie -->
+            <rect x="70" y="216" width="126" height="72" rx="28" fill="#fff"/>
+            <rect x="150" y="274" width="152" height="24" rx="12" fill="#fff"/>
+            <path d="M288 298l18-92q4-18 24-18h16q12 0 10 14l-14 96z" fill="#fff"/>
+            <path d="M348 210l34 86" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+            <path d="M332 184l46-12" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+            <rect x="96" y="194" width="112" height="30" rx="15" fill="#fff"/>
+            <!-- coursier -->
+            <g stroke="#212121" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M178 212l68 24" stroke-width="34"/>
+              <path d="M246 236l22 56" stroke-width="27"/>
+              <path d="M262 294h30" stroke-width="17"/>
+              <path d="M176 206l38-64" stroke-width="46"/>
+              <path d="M218 152l120 32" stroke-width="21"/>
+            </g>
+            <circle cx="240" cy="116" r="35" fill="#212121"/>
+            <path d="M258 88a35 35 0 0115 32h-24z" fill="#fff" fill-opacity=".25"/>
+            <path d="M266 118h20a7 7 0 010 14h-20z" fill="#212121"/>
+          </svg>
+          <div class="hv-tag"><small>COREX · Douala</small>Un coursier passe chez vous aujourd'hui</div>
+        </div>
+
+        <div class="hv-card hv-c1">
+          <span class="hv-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <span><b>Colis collecté</b><small>09h14 · Akwa, Douala</small></span>
+        </div>
+        <div class="hv-card hv-c2">
+          <span class="hv-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 22s8-5.5 8-12a8 8 0 10-16 0c0 6.5 8 12 8 12z"/></svg></span>
+          <span><b>En route vers Yaoundé</b><small>Arrivée estimée demain</small><span class="hv-bar"><i></i></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIANCE -->
+<div class="trust">
+  <div class="wrap">
+    <p>Nos agences de voyage partenaires</p>
+    <div class="trust-row">
+      <span class="pill">Général Express</span>
+      <span class="pill">Touristique</span>
+      <span class="pill">Garanti Express</span>
+      <span class="pill">Buca Voyages</span>
+      <span class="pill">Musango</span>
+      <span class="pill">+ 12 autres</span>
+    </div>
+  </div>
+</div>
+
+<!-- SUIVI DE COLIS -->
+<section class="suivi" id="suivi">
+  <div class="wrap">
+    <div class="suivi-grid">
+      <div>
+        <span class="eyebrow">Suivi de colis</span>
+        <h2>Où est mon colis, maintenant ?</h2>
+        <p class="lead">Chaque colis COREX reçoit un numéro de suivi dès la collecte. Entrez-le pour voir toutes les étapes, sans créer de compte.</p>
+        <ul class="suivi-list">
+          <li>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span><b>Suivi public</b><small>Expéditeur et destinataire voient la même chose.</small></span>
+          </li>
+          <li>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span><b>SMS et e-mail automatiques</b><small>À chaque changement d'étape, sans rien demander.</small></span>
+          </li>
+          <li>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+            <span><b>Un problème ? Un seul interlocuteur</b><small>Le bouton WhatsApp ouvre la discussion avec votre numéro déjà renseigné.</small></span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- CARTE SUIVI -->
+      <div class="track-card">
+        <div class="track-top">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.7l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.7l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
+            Suivre mon colis
+          </h3>
+          <p>Entrez le numéro figurant sur votre reçu COREX.</p>
+          <form class="track-form" id="f-track">
+            <label class="sr-only" for="num">Numéro de suivi</label>
+            <input id="num" name="num" placeholder="COL-2026-000148" autocomplete="off" spellcheck="false">
+            <button class="btn btn-p" type="submit">Rechercher</button>
+          </form>
+          <p class="track-ex">Essayez : <b data-demo="COL-2026-000148">COL-2026-000148</b> · <b data-demo="COL-2026-000093">COL-2026-000093</b></p>
+        </div>
+
+        <div class="track-body">
+          <!-- état vide -->
+          <div class="track-empty" id="t-empty">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA0A6" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div>Le suivi est public : pas besoin de compte. Vous recevez aussi un SMS et un e-mail à chaque changement d'étape.</div>
+          </div>
+          <!-- résultat -->
+          <div class="hidden" id="t-res"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Nos services</span>
+      <h2>Quatre services, une seule chaîne de responsabilité</h2>
+      <p>De la porte de l'expéditeur à la main du destinataire, c'est COREX qui répond — jamais « voyez avec l'agence ».</p>
+    </div>
+    <div class="cards">
+
+      <article class="card">
+        <div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M9 21V12h6v9"/></svg></div>
+        <h3>Collecte à domicile</h3>
+        <p>Un coursier passe prendre le colis chez vous ou à votre boutique.</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Créneau au choix</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Reçu remis sur place</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Emballage possible</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <h3>Expédition inter-villes</h3>
+        <p>Départs quotidiens via nos agences de voyage partenaires.</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Douala ⇄ Yaoundé en 1 jour</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> 10 régions couvertes</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Colis tracé à chaque relais</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 22s8-5.5 8-12a8 8 0 10-16 0c0 6.5 8 12 8 12z"/></svg></div>
+        <h3>Livraison à domicile</h3>
+        <p>Le destinataire est livré chez lui, par zone, sans se déplacer.</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Appel avant passage</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Preuve de livraison signée</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Ou retrait en agence</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></div>
+        <h3>Paiement à la livraison</h3>
+        <p>Vous vendez, nous encaissons pour vous et vous reversons.</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Espèces, OM, MoMo</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Reversement sous 48 h</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Relevé détaillé</li>
+        </ul>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ETAPES -->
+<section class="steps" id="etapes">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Comment ça marche</span>
+      <h2>Quatre étapes, aucune mauvaise surprise</h2>
+      <p>Le même parcours pour un particulier qui envoie un carton que pour une boutique qui expédie 40 commandes.</p>
+    </div>
+    <div class="step-grid">
+      <div class="step">
+        <i>ÉTAPE 01</i>
+        <h3>Vous nous appelez</h3>
+        <p>Par téléphone, WhatsApp ou le formulaire. On confirme le tarif avant toute collecte.</p>
+      </div>
+      <div class="step">
+        <i>ÉTAPE 02</i>
+        <h3>On collecte le colis</h3>
+        <p>Le coursier pèse, enregistre et vous remet un reçu avec votre numéro de suivi.</p>
+      </div>
+      <div class="step">
+        <i>ÉTAPE 03</i>
+        <h3>Le colis voyage</h3>
+        <p>Dépôt en agence partenaire, transit, arrivée. Chaque étape est enregistrée et notifiée.</p>
+      </div>
+      <div class="step">
+        <i>ÉTAPE 04</i>
+        <h3>Livraison et paiement</h3>
+        <p>Livré à domicile ou retiré en agence. Le destinataire paie, vous êtes reversé.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TARIFS -->
+<section class="tarifs" id="tarifs">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Tarifs</span>
+      <h2>Nos prix sont affichés. Toujours.</h2>
+      <p>Tarifs indicatifs par colis jusqu'à 5 kg. Au-delà, 300 FCFA par kilo supplémentaire.</p>
+    </div>
+    <div class="t-grid">
+
+      <div class="t-card">
+        <h3>Intra-ville</h3>
+        <p class="sub">Dans Douala ou dans Yaoundé</p>
+        <div class="t-prix">1 500<sup>FCFA</sup><small>livré le jour même</small></div>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Collecte et livraison incluses</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Suivi et notifications</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Zones périphériques : +500 FCFA</li>
+        </ul>
+      </div>
+
+      <div class="t-card hot">
+        <span class="t-tag">Le plus demandé</span>
+        <h3>Douala ⇄ Yaoundé</h3>
+        <p class="sub">Départs tous les jours</p>
+        <div class="t-prix">2 500<sup>FCFA</sup><small>livré en 24 h</small></div>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Collecte à domicile incluse</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Livraison à domicile incluse</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Paiement à la livraison possible</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Assurance jusqu'à 100 000 FCFA</li>
+        </ul>
+      </div>
+
+      <div class="t-card">
+        <h3>Autres villes</h3>
+        <p class="sub">Bafoussam, Bamenda, Garoua, Kribi…</p>
+        <div class="t-prix">3 500<sup>FCFA</sup><small>à partir de · 24 à 72 h</small></div>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Selon la distance et la ligne</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Retrait en agence ou à domicile</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg> Devis immédiat par WhatsApp</li>
+        </ul>
+      </div>
+
+    </div>
+    <p class="t-note"><b>Colis de valeur :</b> au-delà de 50 000 FCFA déclarés, une assurance de 1 % de la valeur s'ajoute au tarif. Les colis fragiles, volumineux ou alimentaires font l'objet d'un devis sur mesure.</p>
+  </div>
+</section>
+
+<!-- CHIFFRES -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b>18 400</b><span>colis livrés depuis 2023</span></div>
+      <div class="stat"><b>17</b><span>agences partenaires</span></div>
+      <div class="stat"><b>98,2 %</b><span>livrés dans le délai annoncé</span></div>
+      <div class="stat"><b>24 h</b><span>délai moyen Douala ⇄ Yaoundé</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- COUVERTURE -->
+<section id="couverture" style="padding-top:0">
+  <div class="wrap">
+    <div class="cov-grid">
+      <div>
+        <span class="eyebrow">Nos agences</span>
+        <h2 style="font-size:clamp(26px,3.6vw,36px);margin:16px 0 14px">Deux hubs, dix régions desservies</h2>
+        <p style="color:var(--gris);font-size:17px">Nos agences de Douala et Yaoundé centralisent les colis. Les autres villes sont desservies par nos lignes partenaires, avec retrait en agence ou livraison à domicile.</p>
+        <div class="villes">
+          <span class="ville hub">Douala · Hub</span>
+          <span class="ville hub">Yaoundé · Hub</span>
+          <span class="ville">Bafoussam</span>
+          <span class="ville">Bamenda</span>
+          <span class="ville">Buea</span>
+          <span class="ville">Limbe</span>
+          <span class="ville">Kribi</span>
+          <span class="ville">Edéa</span>
+          <span class="ville">Garoua</span>
+          <span class="ville">Maroua</span>
+          <span class="ville">Ngaoundéré</span>
+          <span class="ville">Bertoua</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:30px;flex-wrap:wrap">
+          <a class="btn btn-p" href="#">Voir les adresses</a>
+          <a class="btn btn-s" href="#">Devenir agence partenaire</a>
+        </div>
+      </div>
+      <div class="map"><span>Carte interactive des agences</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEVIS ENTREPRISE -->
+<section id="devis" style="padding-top:0">
+  <div class="wrap">
+    <div class="devis">
+      <div>
+        <h2>Vous vendez en ligne ? Confiez-nous vos livraisons.</h2>
+        <p>Tarifs dégressifs dès 20 colis par mois, encaissement à la livraison, reversement hebdomadaire et un tableau de bord pour suivre toutes vos expéditions. Un interlocuteur unique chez COREX.</p>
+      </div>
+      <form class="d-form" id="f-devis">
+        <label for="d-nom">Votre nom ou entreprise</label>
+        <input id="d-nom" required placeholder="Boutique Mbassi">
+        <label for="d-tel">Téléphone / WhatsApp</label>
+        <input id="d-tel" required placeholder="6 XX XX XX XX">
+        <label for="d-vol">Volume mensuel estimé</label>
+        <select id="d-vol">
+          <option>Moins de 20 colis</option>
+          <option>20 à 100 colis</option>
+          <option>100 à 500 colis</option>
+          <option>Plus de 500 colis</option>
+        </select>
+        <button class="btn" type="submit">Recevoir une offre</button>
+        <p class="d-ok" id="d-msg">Réponse sous 24 h ouvrées.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="f-grid">
+      <div class="f-brand">
+        <div class="logo">
+          <img src="logo-corex.png" alt="">
+          <span style="color:#fff">COREX<small>SARL</small></span>
+        </div>
+        <p>Société d'intermédiation pour la collecte, l'expédition et la livraison de colis au Cameroun.</p>
+        <div class="f-soc">
+          <a href="#" aria-label="Facebook"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v6h3v-6h3l1-3h-4v-2a1 1 0 011-1z"/></svg></a>
+          <a href="#" aria-label="Instagram"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M17.5 6.5h.01"/></svg></a>
+          <a href="#" aria-label="WhatsApp"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.4A10 10 0 1012 2zm4.6 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.8 1-.8 1.9 0 1 .7 1.9.8 2 .1.2 1.4 2.2 3.5 3.1 1.8.7 2.3.7 2.7.6.5-.1 1.2-.5 1.4-1.1.2-.5.2-.9.1-1z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Services</h4>
+        <ul>
+          <li><a href="#services">Collecte à domicile</a></li>
+          <li><a href="#services">Expédition inter-villes</a></li>
+          <li><a href="#services">Livraison à domicile</a></li>
+          <li><a href="#services">Paiement à la livraison</a></li>
+          <li><a href="#devis">Offre entreprises</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>COREX</h4>
+        <ul>
+          <li><a href="#">À propos</a></li>
+          <li><a href="#couverture">Nos agences</a></li>
+          <li><a href="#">Devenir partenaire</a></li>
+          <li><a href="#">Nous rejoindre</a></li>
+          <li><a href="#">Questions fréquentes</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+237600000000">+237 6 00 00 00 00</a></li>
+          <li><a href="mailto:contact@corex-sarl.com">contact@corex-sarl.com</a></li>
+          <li>Douala — Akwa, rue X</li>
+          <li>Yaoundé — Mvan, rue Y</li>
+          <li>Lun – Sam · 7h30 – 18h30</li>
+        </ul>
+      </div>
+    </div>
+    <div class="f-pay">
+      <span>Moyens de paiement acceptés</span>
+      <b>Orange Money</b><b>MTN MoMo</b><b>Espèces</b><b>Virement</b>
+    </div>
+    <div class="f-bot">
+      <span>© 2026 COREX SARL — RCCM / NIU à compléter. Tous droits réservés.</span>
+      <span style="display:flex;gap:18px"><a href="#">Conditions générales</a><a href="#">Confidentialité</a><a href="#">Réclamations</a></span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa" href="https://wa.me/237600000000" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 20zm4.6-5.9c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 01-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.8 1-.8 1.9 0 1 .7 1.9.8 2 .1.2 1.4 2.2 3.5 3.1 1.8.7 2.3.7 2.7.6.5-.1 1.2-.5 1.4-1.1.2-.5.2-.9.1-1z"/></svg>
+</a>
+
+<script>
+/* ===== Demo de suivi — a remplacer par une lecture Firestore en production ===== */
+var ETAPES = ['collecte','enregistre','deposeAgence','enTransit','arriveDestination','enCoursLivraison','livre'];
+var LABELS = {
+  collecte:'Colis collecté',
+  enregistre:'Enregistré en agence',
+  deposeAgence:'Déposé à l’agence de voyage',
+  enTransit:'En transit',
+  arriveDestination:'Arrivé à destination',
+  enCoursLivraison:'En cours de livraison',
+  livre:'Livré',
+  retire:'Retiré en agence',
+  retourne:'Retourné à l’expéditeur'
+};
+var COLIS = {
+  'COL-2026-000148':{
+    statut:'enCoursLivraison', depart:'Douala — Akwa', arrivee:'Yaoundé — Bastos',
+    poids:'4,2 kg', paiement:'À la livraison · 2 500 FCFA',
+    hist:{
+      collecte:'08 déc. · 09h14 · Douala',
+      enregistre:'08 déc. · 11h02 · Agence Akwa',
+      deposeAgence:'08 déc. · 15h40 · Général Express',
+      enTransit:'09 déc. · 06h20 · Ligne Douala–Yaoundé',
+      arriveDestination:'09 déc. · 11h05 · Agence Mvan',
+      enCoursLivraison:'10 déc. · 08h30 · Coursier Patrick'
+    }
+  },
+  'COL-2026-000093':{
+    statut:'livre', depart:'Yaoundé — Mvog-Mbi', arrivee:'Bafoussam — Centre',
+    poids:'11,8 kg', paiement:'Payé par l’expéditeur',
+    hist:{
+      collecte:'02 déc. · 14h22 · Yaoundé',
+      enregistre:'02 déc. · 16h10 · Agence Mvan',
+      deposeAgence:'03 déc. · 07h05 · Touristique',
+      enTransit:'03 déc. · 08h00 · Ligne Yaoundé–Bafoussam',
+      arriveDestination:'03 déc. · 14h48 · Agence Bafoussam',
+      enCoursLivraison:'04 déc. · 09h12 · Coursier Aline',
+      livre:'04 déc. · 10h37 · Signé par M. Kamga'
+    }
+  }
+};
+
+function rendre(num, c){
+  var i = ETAPES.indexOf(c.statut);
+  var fini = c.statut === 'livre';
+  var html = ''
+    + '<div class="res-head"><div><div class="res-num">' + num + '</div><h4>' + LABELS[c.statut] + '</h4></div>'
+    + '<span class="badge' + (fini ? '' : ' alt') + '">' + (fini ? 'Terminé' : 'En cours') + '</span></div>'
+    + '<dl class="res-meta">'
+    + '<div><dt>Expédié de</dt><dd>' + c.depart + '</dd></div>'
+    + '<div><dt>Destination</dt><dd>' + c.arrivee + '</dd></div>'
+    + '<div><dt>Poids</dt><dd>' + c.poids + '</dd></div>'
+    + '<div><dt>Paiement</dt><dd>' + c.paiement + '</dd></div>'
+    + '</dl><ul class="tl">';
+  for (var k = 0; k < ETAPES.length; k++){
+    var e = ETAPES[k];
+    var cls = k < i ? 'ok' : (k === i ? (fini ? 'ok' : 'now') : 'todo');
+    html += '<li class="' + cls + '"><b>' + LABELS[e] + '</b><small>' + (c.hist[e] || 'En attente') + '</small></li>';
+  }
+  html += '</ul><div class="res-act">'
+    + '<a class="btn btn-w" href="https://wa.me/237600000000" target="_blank" rel="noopener">Signaler un problème</a>'
+    + '<a class="btn btn-s" href="#">Recevoir les alertes par SMS</a></div>';
+  return html;
+}
+
+var fTrack = document.getElementById('f-track');
+var res = document.getElementById('t-res');
+var vide = document.getElementById('t-empty');
+
+function chercher(num){
+  num = (num || '').trim().toUpperCase();
+  if (!num) return;
+  var c = COLIS[num];
+  vide.classList.add('hidden');
+  res.classList.remove('hidden');
+  if (c){
+    res.innerHTML = rendre(num, c);
+  } else {
+    res.innerHTML = '<div class="track-empty" style="border-color:#F3C9C9;background:#FDF4F4;color:#A33">'
+      + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>'
+      + '<div><b>Numéro introuvable.</b><br>Vérifiez le numéro sur votre reçu (format COL-ANNÉE-000000) ou écrivez-nous sur WhatsApp.</div></div>';
+  }
+}
+
+fTrack.addEventListener('submit', function(e){ e.preventDefault(); chercher(document.getElementById('num').value); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-demo]'), function(b){
+  b.addEventListener('click', function(){
+    document.getElementById('num').value = b.getAttribute('data-demo');
+    chercher(b.getAttribute('data-demo'));
+  });
+});
+
+/* menu mobile */
+var burger = document.getElementById('burger');
+var navEl = document.getElementById('nav');
+burger.addEventListener('click', function(){
+  var ouvert = navEl.classList.toggle('open');
+  burger.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+});
+Array.prototype.forEach.call(navEl.querySelectorAll('a'), function(a){
+  a.addEventListener('click', function(){ navEl.classList.remove('open'); burger.setAttribute('aria-expanded','false'); });
+});
+
+document.getElementById('f-devis').addEventListener('submit', function(e){
+  e.preventDefault();
+  var m = document.getElementById('d-msg');
+  m.textContent = 'Demande enregistrée (maquette) — un commercial COREX vous rappelle sous 24 h.';
+  m.style.color = '#fff';
+  m.style.fontWeight = '600';
+});
+</script>
+</body>
+</html>

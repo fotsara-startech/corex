@@ -1,0 +1,95 @@
+---
+import { site, navigation } from '../data/site';
+---
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="tb-l">
+      <a class="tb-i" href={site.telephoneHref}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .3 1.9.6 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.1a2 2 0 012.1-.5c.9.3 1.8.5 2.8.6a2 2 0 011.7 2z"></path></svg>
+        {site.telephone}
+      </a>
+      <span class="tb-i tb-h">{site.horaires}</span>
+    </div>
+    <div class="tb-r">
+      <a href="#suivi">Suivre un colis</a>
+      <a href="#" class="tb-client">Espace client</a>
+      <span class="lang"><b>FR</b> / EN</span>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="/">
+      <img src="/logo-corex.png" alt={site.nom} width="64" height="40" />
+      <span>COREX<small>SARL</small></span>
+    </a>
+    <nav id="nav" aria-label="Navigation principale">
+      {navigation.map((n) => <a href={n.href}>{n.label}</a>)}
+    </nav>
+    <div class="h-cta">
+      <a class="btn btn-s" href="#devis">Demander un devis</a>
+      <a class="btn btn-p" href="#suivi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        Suivre mon colis
+      </a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
+
+<style>
+  .topbar { background: var(--noir); color: #D8DBD8; font-size: 13.5px; }
+  .topbar .wrap { display: flex; justify-content: space-between; align-items: center; height: 42px; gap: 16px; }
+  .topbar a:hover { color: #fff; }
+  .tb-l, .tb-r { display: flex; align-items: center; gap: 22px; }
+  .tb-i { display: inline-flex; align-items: center; gap: 7px; }
+  .lang { display: flex; gap: 4px; align-items: center; }
+  .lang b { color: #fff; }
+
+  header { position: sticky; top: 0; z-index: 60; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--bord); }
+  header .wrap { display: flex; align-items: center; gap: 36px; height: 76px; position: relative; }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 21px; letter-spacing: -.03em; }
+  .logo img { height: 40px; width: auto; }
+  .logo span small { display: block; font-size: 10.5px; font-weight: 600; color: var(--gris-clair); letter-spacing: .09em; text-transform: uppercase; line-height: 1; }
+  nav { display: flex; gap: 28px; margin-left: auto; font-size: 15px; font-weight: 500; }
+  nav a { padding: 6px 0; border-bottom: 2px solid transparent; color: #3C4043; white-space: nowrap; }
+  nav a:hover { color: var(--vert-fonce); border-color: var(--vert); }
+  .h-cta { display: flex; gap: 10px; align-items: center; }
+  .burger { display: none; background: none; border: 0; cursor: pointer; padding: 8px; margin-left: auto; }
+
+  @media (max-width: 1000px) {
+    .burger { display: block; order: 3; }
+    .h-cta { order: 2; margin-left: auto; }
+    nav {
+      position: absolute; top: 76px; left: 0; right: 0; background: #fff;
+      border-bottom: 1px solid var(--bord); flex-direction: column; gap: 0;
+      padding: 8px 24px 16px; box-shadow: var(--ombre); display: none;
+    }
+    nav.open { display: flex; }
+    nav a { padding: 13px 0; border-bottom: 1px solid var(--bord); }
+  }
+  @media (max-width: 620px) {
+    .tb-h, .tb-r .lang, .tb-client { display: none; }
+    .h-cta .btn-s { display: none; }
+  }
+</style>
+
+<script>
+  const burger = document.getElementById('burger');
+  const nav = document.getElementById('nav');
+  if (burger && nav) {
+    const fermer = () => {
+      nav.classList.remove('open');
+      burger.setAttribute('aria-expanded', 'false');
+    };
+    burger.addEventListener('click', () => {
+      const ouvert = nav.classList.toggle('open');
+      burger.setAttribute('aria-expanded', String(ouvert));
+    });
+    nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', fermer));
+  }
+</script>

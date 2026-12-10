@@ -1,0 +1,48 @@
+---
+import Check from './Check.astro';
+import { tarifs, tarifsIntro, tarifsNote } from '../data/offres';
+---
+
+<section class="tarifs" id="tarifs">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Tarifs</span>
+      <h2>Nos prix sont affichés. Toujours.</h2>
+      <p>{tarifsIntro}</p>
+    </div>
+    <div class="t-grid">
+      {tarifs.map((t) => (
+        <div class:list={['t-card', { hot: t.vedette }]}>
+          {t.vedette && <span class="t-tag">Le plus demandé</span>}
+          <h3>{t.titre}</h3>
+          <p class="sub">{t.sousTitre}</p>
+          <div class="t-prix">{t.prix}<sup>FCFA</sup><small>{t.delai}</small></div>
+          <ul>
+            {t.points.map((p) => <li><Check size={15} /> {p}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <p class="t-note"><b>Colis de valeur :</b> {tarifsNote}</p>
+  </div>
+</section>
+
+<style>
+  .tarifs { background: var(--fond); }
+  .t-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .t-card { background: #fff; border: 1px solid var(--bord); border-radius: var(--r); padding: 28px; }
+  .t-card.hot { border: 2px solid var(--vert); box-shadow: var(--ombre-f); position: relative; }
+  .t-tag { position: absolute; top: -13px; left: 28px; background: var(--vert); color: #fff; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 100px; letter-spacing: .03em; }
+  h3 { font-size: 18px; }
+  .sub { font-size: 14px; color: var(--gris); margin-top: 5px; }
+  .t-prix { font-size: 38px; font-weight: 800; letter-spacing: -.03em; margin: 18px 0 2px; color: var(--vert-fonce); }
+  .t-prix sup { font-size: 16px; font-weight: 600; vertical-align: super; margin-left: 2px; }
+  .t-prix small { display: block; font-size: 13.5px; font-weight: 500; color: var(--gris); letter-spacing: 0; }
+  ul { list-style: none; margin: 22px 0 0; border-top: 1px solid var(--bord); padding: 18px 0 0; font-size: 14.5px; }
+  li { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; color: #3C4043; }
+  li :global(svg) { flex: 0 0 auto; margin-top: 5px; }
+  .t-note { margin-top: 28px; font-size: 14px; color: var(--gris); background: #fff; border: 1px solid var(--bord); border-left: 3px solid var(--vert); border-radius: 10px; padding: 16px 20px; }
+
+  @media (max-width: 1000px) { .t-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .t-grid { grid-template-columns: 1fr; } }
+</style>

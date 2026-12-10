@@ -1,0 +1,115 @@
+---
+import Check from './Check.astro';
+import { site } from '../data/site';
+
+const arguments_ = [
+  { titre: 'Suivi public', texte: 'Expéditeur et destinataire voient la même chose.' },
+  { titre: 'SMS et e-mail automatiques', texte: "À chaque changement d'étape, sans rien demander." },
+  { titre: 'Un problème ? Un seul interlocuteur', texte: 'Le bouton WhatsApp ouvre la discussion avec votre numéro déjà renseigné.' },
+];
+---
+
+<section class="suivi" id="suivi">
+  <div class="wrap">
+    <div class="suivi-grid">
+      <div>
+        <span class="eyebrow">Suivi de colis</span>
+        <h2>Où est mon colis, maintenant ?</h2>
+        <p class="lead">Chaque colis COREX reçoit un numéro de suivi dès la collecte. Entrez-le pour voir toutes les étapes, sans créer de compte.</p>
+        <ul class="suivi-list">
+          {arguments_.map((a) => (
+            <li>
+              <Check size={19} width={2.4} />
+              <span><b>{a.titre}</b><small>{a.texte}</small></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="track-card">
+        <div class="track-top">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.7l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.7l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><path d="M3.3 7L12 12l8.7-5M12 22V12"></path></svg>
+            Suivre mon colis
+          </h3>
+          <p>Entrez le numéro figurant sur votre reçu COREX.</p>
+          <form class="track-form" id="f-track" data-whatsapp={site.whatsapp}>
+            <label class="sr-only" for="num">Numéro de suivi</label>
+            <input id="num" name="num" placeholder="COL-2026-000148" autocomplete="off" spellcheck="false" />
+            <button class="btn btn-p" type="submit">Rechercher</button>
+          </form>
+          <p class="track-ex">
+            Essayez :
+            <button type="button" class="demo" data-demo="COL-2026-000148">COL-2026-000148</button> ·
+            <button type="button" class="demo" data-demo="COL-2026-000093">COL-2026-000093</button>
+          </p>
+        </div>
+
+        <div class="track-body" aria-live="polite">
+          <div class="track-empty" id="t-empty">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA0A6" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+            <div>Le suivi est public : pas besoin de compte. Vous recevez aussi un SMS et un e-mail à chaque changement d'étape.</div>
+          </div>
+          <div class="hidden" id="t-res"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .suivi { background: var(--fond); border-top: 1px solid var(--bord); border-bottom: 1px solid var(--bord); }
+  .suivi-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 52px; align-items: start; }
+  .suivi-grid h2 { font-size: clamp(26px, 3.6vw, 36px); margin: 16px 0 14px; }
+  .suivi-grid .lead { color: var(--gris); font-size: 17px; }
+  .suivi-list { list-style: none; margin-top: 26px; display: grid; gap: 14px; padding: 0; }
+  .suivi-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
+  .suivi-list svg { flex: 0 0 auto; margin-top: 3px; }
+  .suivi-list b { display: block; font-weight: 600; }
+  .suivi-list small { color: var(--gris); font-size: 14px; }
+
+  .track-card { background: #fff; border: 1px solid var(--bord); border-radius: 20px; box-shadow: var(--ombre-f); overflow: hidden; }
+  .track-top { padding: 26px 26px 22px; border-bottom: 1px solid var(--bord); }
+  .track-top h3 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+  .track-top p { font-size: 14px; color: var(--gris); margin-top: 7px; }
+  .track-form { display: flex; gap: 10px; margin-top: 18px; }
+  .track-form input { flex: 1; min-width: 0; font: inherit; font-size: 15.5px; padding: 13px 15px; border: 1.5px solid var(--bord); border-radius: 10px; background: var(--fond); transition: .15s; }
+  .track-form input:focus { outline: 0; border-color: var(--vert); background: #fff; box-shadow: 0 0 0 4px rgba(46,125,50,.1); }
+  .track-top .track-ex { font-size: 12.5px; color: var(--gris-clair); margin-top: 11px; }
+  .demo { font: inherit; font-weight: 600; color: var(--vert-fonce); background: none; border: 0; border-bottom: 1px dashed var(--vert); cursor: pointer; padding: 0; }
+  .track-body { padding: 26px; }
+  .track-empty { display: flex; gap: 14px; align-items: flex-start; font-size: 14px; color: var(--gris); background: var(--fond); border: 1px dashed var(--bord); border-radius: 12px; padding: 18px; }
+  .track-empty svg { flex: 0 0 auto; margin-top: 2px; }
+  .track-err { border-color: #F3C9C9; background: #FDF4F4; color: #A33; }
+
+  .res-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 6px; }
+  .res-num { font-size: 13px; font-weight: 600; color: var(--gris); letter-spacing: .05em; }
+  .res-head h4 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
+  .badge { font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 100px; background: var(--vert-clair); color: var(--vert-fonce); white-space: nowrap; }
+  .badge.alt { background: #FFF4E5; color: #A2560B; }
+  .res-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--bord); border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; margin: 18px 0 24px; }
+  .res-meta div { background: #fff; padding: 13px 15px; }
+  .res-meta dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--gris-clair); font-weight: 600; }
+  .res-meta dd { font-size: 15px; font-weight: 600; margin-top: 3px; }
+  .tl { list-style: none; position: relative; padding-left: 30px; }
+  .tl::before { content: ""; position: absolute; left: 8.5px; top: 9px; bottom: 14px; width: 2px; background: var(--bord); }
+  .tl li { position: relative; padding-bottom: 22px; }
+  .tl li:last-child { padding-bottom: 0; }
+  .tl li::before { content: ""; position: absolute; left: -30px; top: 5px; width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid var(--bord); box-sizing: border-box; }
+  .tl li.ok::before { background: var(--vert); border-color: var(--vert); box-shadow: 0 0 0 4px rgba(46,125,50,.14); }
+  .tl li.ok::after { content: ""; position: absolute; left: -24px; top: 10px; width: 5px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .tl li.now::before { background: #fff; border-color: var(--vert); box-shadow: 0 0 0 4px rgba(46,125,50,.14); }
+  .tl li.now::after { content: ""; position: absolute; left: -24.5px; top: 10.5px; width: 8px; height: 8px; border-radius: 50%; background: var(--vert); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .tl b { display: block; font-size: 15px; font-weight: 600; }
+  .tl li.todo b { color: var(--gris-clair); font-weight: 500; }
+  .tl small { font-size: 13px; color: var(--gris); }
+  .res-act { display: flex; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--bord); flex-wrap: wrap; }
+
+  @media (max-width: 1000px) { .suivi-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 620px) { .track-form { flex-direction: column; } .res-meta { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import '../scripts/suivi';
+</script>

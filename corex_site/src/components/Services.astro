@@ -1,0 +1,43 @@
+---
+import Check from './Check.astro';
+import { services } from '../data/offres';
+---
+
+<section id="services">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Nos services</span>
+      <h2>Quatre services, une seule chaîne de responsabilité</h2>
+      <p>De la porte de l'expéditeur à la main du destinataire, c'est COREX qui répond — jamais « voyez avec l'agence ».</p>
+    </div>
+    <div class="cards">
+      {services.map((s) => (
+        <article class="card">
+          <div class="ic">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" set:html={s.icone} />
+          </div>
+          <h3>{s.titre}</h3>
+          <p>{s.resume}</p>
+          <ul>
+            {s.points.map((p) => <li><Check /> {p}</li>)}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .card { border: 1px solid var(--bord); border-radius: var(--r); padding: 28px 24px 26px; background: #fff; transition: .2s; }
+  .card:hover { border-color: var(--vert); transform: translateY(-3px); box-shadow: var(--ombre); }
+  .ic { width: 46px; height: 46px; border-radius: 12px; background: var(--vert-clair); color: var(--vert-fonce); display: grid; place-items: center; margin-bottom: 18px; }
+  h3 { font-size: 17.5px; margin-bottom: 9px; }
+  .card p { font-size: 14.5px; color: var(--gris); }
+  ul { list-style: none; margin-top: 14px; padding: 0; font-size: 13.5px; color: #3C4043; }
+  li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+  li :global(svg) { flex: 0 0 auto; margin-top: 5px; }
+
+  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .cards { grid-template-columns: 1fr; } }
+</style>

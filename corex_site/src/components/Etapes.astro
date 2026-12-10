@@ -1,0 +1,45 @@
+---
+import { etapes } from '../data/offres';
+---
+
+<section class="steps" id="etapes">
+  <div class="wrap">
+    <div class="s-head">
+      <span class="eyebrow">Comment ça marche</span>
+      <h2>Quatre étapes, aucune mauvaise surprise</h2>
+      <p>Le même parcours pour un particulier qui envoie un carton que pour une boutique qui expédie 40 commandes.</p>
+    </div>
+    <div class="step-grid">
+      {etapes.map((e, i) => (
+        <div class="step">
+          <i>ÉTAPE {String(i + 1).padStart(2, '0')}</i>
+          <h3>{e.titre}</h3>
+          <p>{e.texte}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .steps { background: var(--noir); color: #fff; }
+  .steps .s-head h2 { color: #fff; }
+  .steps .s-head p { color: #A8ADA8; }
+  .steps .eyebrow { background: rgba(67,160,71,.18); color: #8BC98E; }
+  .step-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #333; border-radius: var(--r); overflow: hidden; }
+  .step { padding: 30px 26px; border-right: 1px solid #333; }
+  .step:last-child { border-right: 0; }
+  i { font-style: normal; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; color: var(--vert-vif); }
+  h3 { font-size: 17px; margin: 12px 0 9px; }
+  .step p { font-size: 14.5px; color: #A8ADA8; }
+
+  @media (max-width: 1000px) {
+    .step-grid { grid-template-columns: repeat(2, 1fr); }
+    .step { border-bottom: 1px solid #333; }
+    .step:nth-child(2n) { border-right: 0; }
+  }
+  @media (max-width: 620px) {
+    .step-grid { grid-template-columns: 1fr; }
+    .step { border-right: 0; }
+  }
+</style>
