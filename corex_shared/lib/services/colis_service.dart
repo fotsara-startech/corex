@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../models/colis_model.dart';
 import '../models/transaction_model.dart';
 import '../repositories/local_colis_repository.dart';
+import '../utils/page_resultat.dart';
 import 'firebase_service.dart';
 import 'stats_service.dart';
 import 'transaction_service.dart';
@@ -166,6 +167,105 @@ class ColisService extends GetxService {
     } catch (e) {
       print('⚠️ [COLIS_SERVICE] Erreur cloud, utilisation cache local: $e');
       return _localRepo?.getColisByCommercial(commercialId) ?? [];
+    }
+  }
+
+  /// Une page de colis, du plus recent au plus ancien (`dateCollecte` decroissant).
+  ///
+  /// Au plus UN des filtres [agenceId], [commercialId], [coursierId] (aucun =
+  /// tous les colis, reserve au PDG). [debut] / [fin] bornent `dateCollecte`.
+  /// Passer le `curseur` de la page precedente dans [apres] pour la suivante.
+  ///
+  /// Chaque combinaison filtre + tri demande un index composite Firestore
+  /// (declares dans `firestore.indexes.json`). S'il manque, Firestore leve
+  /// `failed-precondition` : l'erreur est propagee pour que l'appelant puisse
+  /// se rabattre sur le chargement complet.
+  ///
+  /// Premiere page : les colis crees hors ligne et pas encore synchronises sont
+  /// ajoutes, et en cas de panne reseau le cache local est servi, comme le
+  /// faisaient `getColisByAgence` et consorts.
+  Future<PageResultat<ColisModel>> getColisPage({
+    String? agenceId,
+    String? commercialId,
+    String? coursierId,
+    DateTime? debut,
+    DateTime? fin,
+    DocumentSnapshot? apres,
+    int taille = taillePageListe,
+  }) async {
+    bool correspond(ColisModel c) {
+      if (agenceId != null && c.agenceCorexId != agenceId) return false;
+      if (commercialId != null && c.commercialId != commercialId) return false;
+      if (coursierId != null && c.coursierId != coursierId) return false;
+      if (debut != null && c.dateCollecte.isBefore(debut)) return false;
+      if (fin != null && c.dateCollecte.isAfter(fin)) return false;
+      return true;
+    }
+
+    List<ColisModel> locauxCorrespondants({required bool seulementEnAttente}) {
+      final repo = _localRepo;
+      if (repo == null) return [];
+      return repo.getAllColis().where((c) => correspond(c) && (!seulementEnAttente || repo.isPendingSync(c.id))).toList();
+    }
+
+    try {
+      Query requete = FirebaseService.colis;
+      if (agenceId != null) requete = requete.where('agenceCorexId', isEqualTo: agenceId);
+      if (commercialId != null) requete = requete.where('commercialId', isEqualTo: commercialId);
+      if (coursierId != null) requete = requete.where('coursierId', isEqualTo: coursierId);
+      if (debut != null) requete = requete.where('dateCollecte', isGreaterThanOrEqualTo: Timestamp.fromDate(debut));
+      if (fin != null) requete = requete.where('dateCollecte', isLessThanOrEqualTo: Timestamp.fromDate(fin));
+      requete = requete.orderBy('dateCollecte', descending: true);
+
+      final page = await lirePage<ColisModel>(
+        requete: requete,
+        depuisDoc: ColisModel.fromFirestore,
+        apres: apres,
+        taille: taille,
+      );
+
+      if (apres != null) return page;
+
+      final enAttente = locauxCorrespondants(seulementEnAttente: true);
+      if (enAttente.isEmpty) return page;
+
+      return PageResultat<ColisModel>(
+        elements: _mergeColis(page.elements, enAttente),
+        curseur: page.curseur,
+        aPlus: page.aPlus,
+      );
+    } catch (e) {
+      // Index manquant : a l'appelant de decider (chargement complet).
+      if (e is FirebaseException && e.code == 'failed-precondition') rethrow;
+
+      // Hors ligne sur la premiere page : on sert le cache local.
+      if (apres == null && _localRepo != null) {
+        print('⚠️ [COLIS_SERVICE] Erreur cloud (page), utilisation cache local: $e');
+        final locaux = locauxCorrespondants(seulementEnAttente: false)..sort((a, b) => b.dateCollecte.compareTo(a.dateCollecte));
+        return PageResultat<ColisModel>(elements: locaux, curseur: null, aPlus: false);
+      }
+      rethrow;
+    }
+  }
+
+  /// Colis attribues a un coursier (requete filtree, sans lire toute la collection).
+  ///
+  /// Remplace `getAllColis()` suivi d'un filtre en memoire sur `coursierId`, qui
+  /// coutait en lectures Firestore le nombre total de colis de l'entreprise.
+  Future<List<ColisModel>> getColisByCoursier(String coursierId) async {
+    try {
+      final snapshot = await FirebaseService.colis.where('coursierId', isEqualTo: coursierId).get();
+      final cloudColis = snapshot.docs.map((doc) => ColisModel.fromFirestore(doc)).toList();
+
+      if (_localRepo != null) {
+        final localColis = _localRepo!.getAllColis().where((c) => c.coursierId == coursierId).toList();
+        return _mergeColis(cloudColis, localColis);
+      }
+
+      return cloudColis;
+    } catch (e) {
+      print('⚠️ [COLIS_SERVICE] Erreur cloud, utilisation cache local: $e');
+      return _localRepo?.getAllColis().where((c) => c.coursierId == coursierId).toList() ?? [];
     }
   }
 

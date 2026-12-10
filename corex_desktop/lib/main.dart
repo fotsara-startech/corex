@@ -25,6 +25,7 @@ import 'screens/client/demande_colis_form.dart';
 import 'screens/client/mes_demandes_screen.dart';
 import 'screens/client/historique_client_screen.dart';
 import 'utils/cache_cleaner.dart';
+import 'widgets/bandeau_mise_a_jour.dart';
 
 // Import conditionnel pour l'initialisation desktop/web
 import 'desktop_init.dart' if (dart.library.html) 'web_init.dart';
@@ -41,12 +42,27 @@ bool get _estDesktop =>
 /// Sur téléphone il s'affiche dans la liste des applications récentes : il
 /// doit y être « COREX », comme sous l'icône. Windows et le web conservent
 /// « COREX Desktop », inchangé.
-String get _titreApp => (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ? 'COREX' : 'COREX Desktop';
+String get _titreApp {
+  final base = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ? 'COREX' : 'COREX Desktop';
+  return AppEnvironment.estTest ? '$base (TEST)' : base;
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   print('🚀 [COREX] Demarrage de l\'application...');
+
+  // Environnement (production par defaut, test avec
+  // --dart-define=COREX_ENV=test). Une valeur invalide fait echouer le
+  // demarrage ICI, avant toute connexion.
+  AppEnvironment.verifier();
+  if (AppEnvironment.estTest) {
+    // Echec franc, avec un message clair, si le projet de test n'est pas
+    // configure ou designe par erreur la production. Sans cette ligne,
+    // l'erreur serait avalee par _initializeFirebase et l'application
+    // demarrerait sans base, en silence.
+    FirebaseEnvironment.options(production: () => DefaultFirebaseOptions.currentPlatform);
+  }
 
   // Configuration de la fenetre (desktop uniquement).
   //
@@ -64,8 +80,9 @@ void main() async {
   // Initialisation Firebase
   await _initializeFirebase();
 
-  // Initialisation GetStorage pour la persistance
-  await GetStorage.init();
+  // Initialisation GetStorage pour la persistance. Conteneur propre a
+  // l'environnement : en production c'est le conteneur par defaut, inchange.
+  await GetStorage.init(AppEnvironment.conteneurStockage);
   print('✅ [COREX] GetStorage initialisé');
 
   // Initialisation Hive
@@ -91,13 +108,15 @@ Future<void> _initializeFirebase() async {
     // Initialiser Firebase avec gestion d'erreur spécifique pour Windows
     try {
       await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
+        options: FirebaseEnvironment.options(production: () => DefaultFirebaseOptions.currentPlatform),
       );
       print('✅ [COREX] Firebase initialisé avec succès');
     } catch (e) {
       print('⚠️ [COREX] Erreur Firebase spécifique: $e');
-      // Essayer une initialisation alternative pour Windows
-      if (!kIsWeb) {
+      // Essayer une initialisation alternative pour Windows.
+      // Jamais en test : cette initialisation sans options pourrait se
+      // rabattre sur une configuration native, c'est-a-dire la production.
+      if (!kIsWeb && !AppEnvironment.estTest) {
         try {
           await Firebase.initializeApp();
           print('✅ [COREX] Firebase initialisé avec configuration par défaut');
@@ -137,12 +156,11 @@ Future<void> _initializeHive() async {
   try {
     print('📦 [COREX] Initialisation Hive...');
 
-    // Initialiser Hive
-    if (kIsWeb) {
-      await Hive.initFlutter('corex_web');
-    } else {
-      await Hive.initFlutter();
-    }
+    // Initialiser Hive. Dossier propre a l'environnement : sans cela un test
+    // et la production partageraient les memes colis en attente de
+    // synchronisation, et un colis cree dans l'un partirait dans la base de
+    // l'autre. En production le dossier est inchange (null, ou corex_web).
+    await Hive.initFlutter(AppEnvironment.sousDossierHive(web: kIsWeb));
 
     // Enregistrer les adaptateurs avec vérification
     if (!Hive.isAdapterRegistered(0)) {
@@ -363,6 +381,7 @@ class CorexDesktopApp extends StatelessWidget {
               title: _titreApp,
               theme: corexTheme,
               debugShowCheckedModeBanner: false,
+              builder: (context, child) => BandeauMiseAJour(child: AppEnvironment.avecBandeau(child)),
               home: const Scaffold(
                 body: Center(
                   child: Column(
@@ -391,6 +410,7 @@ class CorexDesktopApp extends StatelessWidget {
             title: _titreApp,
             theme: corexTheme,
             debugShowCheckedModeBanner: false,
+            builder: (context, child) => BandeauMiseAJour(child: AppEnvironment.avecBandeau(child)),
             locale: const Locale('fr', 'FR'),
             supportedLocales: const [
               Locale('fr', 'FR'),

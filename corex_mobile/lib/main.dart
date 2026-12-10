@@ -16,9 +16,14 @@ import 'screens/rapports/rapport_agence_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Environnement : production par defaut, test avec
+  // --dart-define=COREX_ENV=test. Une valeur invalide, un projet de test non
+  // configure ou designant la production font echouer le demarrage ici.
+  AppEnvironment.verifier();
+
   // Initialiser Firebase
   await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+    options: FirebaseEnvironment.options(production: () => DefaultFirebaseOptions.currentPlatform),
   );
 
   // Configurer Firestore
@@ -50,9 +55,10 @@ class CorexMobileApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'COREX Mobile',
+      title: AppEnvironment.estTest ? 'COREX Mobile (TEST)' : 'COREX Mobile',
       theme: CorexTheme.theme,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => AppEnvironment.avecBandeau(child),
       initialRoute: '/login',
       getPages: [
         GetPage(name: '/login', page: () => const LoginScreen()),

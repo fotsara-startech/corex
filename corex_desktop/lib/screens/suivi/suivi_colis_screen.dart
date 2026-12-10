@@ -4,6 +4,7 @@ import 'package:corex_shared/controllers/suivi_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
 import 'package:corex_shared/constants/app_constants.dart';
 import 'package:corex_shared/services/user_service.dart';
+import 'package:corex_shared/widgets/pied_liste_pagine.dart';
 import 'package:intl/intl.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:path_provider/path_provider.dart';
@@ -143,6 +144,18 @@ class SuiviColisScreen extends StatelessWidget {
   }
 
   Future<void> _exporterExcel(SuiviController controller) async {
+    // La liste est paginee : l'export doit porter sur TOUS les colis du filtre
+    // de dates, pas seulement sur les pages deja affichees.
+    if (controller.aPlusDeColis.value) {
+      _showSafeSnackbar(
+        'Export',
+        'Chargement de tous les colis avant l\'export...',
+        backgroundColor: Colors.blue,
+        textColor: Colors.white,
+      );
+      await controller.chargerTout();
+    }
+
     if (controller.filteredColisList.isEmpty) {
       _showSafeSnackbar(
         'Aucune donnée',
@@ -713,6 +726,14 @@ class SuiviColisScreen extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       }
 
+      final pied = PiedListePagine(
+        aPlus: controller.aPlusDeColis,
+        chargement: controller.isLoadingMore,
+        nbCharges: controller.colisList.length,
+        libelle: 'colis',
+        onChargerPlus: controller.chargerPlus,
+      );
+
       if (controller.filteredColisList.isEmpty) {
         return Center(
           child: Column(
@@ -724,6 +745,9 @@ class SuiviColisScreen extends StatelessWidget {
                 'Aucun colis trouvé',
                 style: TextStyle(fontSize: 18, color: Colors.grey[600]),
               ),
+              // Le filtre ne porte que sur les colis charges : s'il en reste,
+              // le bouton permet de chercher plus loin.
+              pied,
             ],
           ),
         );
@@ -731,8 +755,9 @@ class SuiviColisScreen extends StatelessWidget {
 
       return ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: controller.filteredColisList.length,
+        itemCount: controller.filteredColisList.length + 1,
         itemBuilder: (context, index) {
+          if (index == controller.filteredColisList.length) return pied;
           final colis = controller.filteredColisList[index];
           return _buildColisCard(colis, controller);
         },

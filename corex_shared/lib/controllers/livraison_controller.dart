@@ -73,12 +73,14 @@ class LivraisonController extends GetxController {
         throw Exception('Le coursier sélectionné n\'est pas actif');
       }
 
-      // Zone : obligatoire pour une livraison à domicile uniquement. Un colis
-      // expédié par agence de transport n'a pas de zone (elle n'est demandée
-      // qu'en mode domicile) : le refuser empêchait toute expédition.
+      // Zone : obligatoire pour une livraison finale à domicile uniquement. Un
+      // colis expédié par agence de transport n'a pas de zone (elle n'est
+      // demandée qu'en mode domicile), et une expédition ou une récupération
+      // ne livre pas le destinataire : le refuser empêchait toute expédition.
       final zone = LivraisonModel.zonePourAttribution(
         zoneId: colis.zoneId,
         modeLivraison: colis.modeLivraison,
+        typeLivraison: typeLivraison,
       );
 
       // Créer la livraison

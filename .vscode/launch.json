@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "COREX Desktop (test)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "corex_desktop",
+      "program": "lib/main.dart",
+      "deviceId": "windows",
+      "args": ["--dart-define=COREX_ENV=test"]
+    },
+    {
+      "name": "COREX Desktop (production)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "corex_desktop",
+      "program": "lib/main.dart",
+      "deviceId": "windows"
+    }
+  ]
+}

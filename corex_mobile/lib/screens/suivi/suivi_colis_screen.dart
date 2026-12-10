@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:corex_shared/controllers/suivi_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
+import 'package:corex_shared/widgets/pied_liste_pagine.dart';
 import 'package:intl/intl.dart';
 import 'details_colis_screen.dart';
 
@@ -119,6 +120,14 @@ class SuiviColisScreen extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       }
 
+      final pied = PiedListePagine(
+        aPlus: controller.aPlusDeColis,
+        chargement: controller.isLoadingMore,
+        nbCharges: controller.colisList.length,
+        libelle: 'colis',
+        onChargerPlus: controller.chargerPlus,
+      );
+
       if (controller.filteredColisList.isEmpty) {
         return Center(
           child: Column(
@@ -130,6 +139,9 @@ class SuiviColisScreen extends StatelessWidget {
                 'Aucun colis trouvé',
                 style: TextStyle(fontSize: 16, color: Colors.grey[600]),
               ),
+              // Le filtre ne porte que sur les colis charges : s'il en reste,
+              // le bouton permet de chercher plus loin.
+              pied,
             ],
           ),
         );
@@ -137,8 +149,9 @@ class SuiviColisScreen extends StatelessWidget {
 
       return ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: controller.filteredColisList.length,
+        itemCount: controller.filteredColisList.length + 1,
         itemBuilder: (context, index) {
+          if (index == controller.filteredColisList.length) return pied;
           final colis = controller.filteredColisList[index];
           return _buildColisCard(colis, controller);
         },

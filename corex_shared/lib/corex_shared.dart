@@ -81,4 +81,12 @@ export 'utils/marge_calculator.dart';
 export 'utils/app_permissions.dart';
 export 'utils/safe_snackbar.dart';
 export 'utils/cache_ttl.dart';
+export 'utils/page_resultat.dart';
+
+// Widgets
+export 'widgets/pied_liste_pagine.dart';
 export 'utils/caisse_export.dart';
+
+// Config
+export 'config/app_environment.dart';
+export 'config/firebase_test_config.dart';

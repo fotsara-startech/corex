@@ -621,10 +621,8 @@ class DetailsColisScreen extends StatelessWidget {
 
       safeSnackbar('Succès', 'Frais mis à jour', backgroundColor: const Color(0xFF4CAF50), colorText: Colors.white);
 
-      // Recharger et mettre à jour selectedColis pour rafraîchir l'affichage
-      await controller.loadColis();
-      final updated = controller.colisList.firstWhereOrNull((c) => c.id == colis.id);
-      if (updated != null) controller.selectedColis.value = updated;
+      // Relire ce colis (et mettre à jour selectedColis) pour rafraîchir l'affichage
+      await controller.rafraichirColis(colis.id);
     } catch (e) {
       safeSnackbar('Erreur', 'Impossible de modifier les frais: $e', backgroundColor: Colors.red, colorText: Colors.white);
     }

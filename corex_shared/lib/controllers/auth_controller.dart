@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../config/app_environment.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
@@ -8,7 +9,11 @@ import '../utils/safe_snackbar.dart';
 
 class AuthController extends GetxController {
   late final AuthService _authService;
-  final GetStorage _storage = GetStorage();
+  // Conteneur propre a l'environnement : la session d'un build de test ne doit
+  // pas etre relue par la production, et inversement. En production c'est le
+  // conteneur par defaut ('GetStorage'), donc les sessions existantes restent
+  // valides.
+  final GetStorage _storage = GetStorage(AppEnvironment.conteneurStockage);
 
   final Rx<UserModel?> currentUser = Rx<UserModel?>(null);
   final RxBool isLoading = false.obs;

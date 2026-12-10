@@ -41,11 +41,10 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
     // Initialiser le ClientController
     if (!Get.isRegistered<ClientController>()) {
       Get.put(ClientController(), permanent: true);
-    } else {
-      // Si le controller existe déjà, recharger les clients
-      final clientController = Get.find<ClientController>();
-      await clientController.loadClients();
     }
+
+    // Premiere page de clients : la liste est paginee (50 par page).
+    await Get.find<ClientController>().loadClientsPage();
   }
 
   /// Role de l'utilisateur connecte (null si l'AuthController n'est pas encore
@@ -59,9 +58,9 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
   /// l'utilisateur voit a l'ecran.
   List<ClientModel> _filteredClients(ClientController clientController) {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return clientController.clientsList.toList();
+    if (query.isEmpty) return clientController.clientsPage.toList();
 
-    return clientController.clientsList
+    return clientController.clientsPage
         .where((c) =>
             c.nom.toLowerCase().contains(query) ||
             c.telephone.contains(query) ||
@@ -85,6 +84,10 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
 
   /// Export Excel du fichier client avec les contacts.
   Future<void> _exporterClients(ClientController clientController) async {
+    // Liste paginee : l'export doit couvrir tous les clients, pas seulement
+    // les pages deja affichees.
+    await clientController.chargerTousLesClients();
+
     final clients = _filteredClients(clientController);
 
     if (clients.isEmpty) {
@@ -189,13 +192,11 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
   Widget build(BuildContext context) {
     final clientController = Get.find<ClientController>();
 
-    // Recharger les clients à chaque fois que la page est construite
-    // (par exemple quand on revient sur cette page)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !clientController.isLoading.value) {
-        clientController.loadClients();
-      }
-    });
+    // Pas de rechargement ici : build() est rejoue a chaque lettre tapee dans la
+    // recherche (setState), ce qui relancait une lecture complete des clients a
+    // chaque frappe. Le chargement se fait a l'ouverture (initState) et via le
+    // bouton d'actualisation ; creer, modifier ou supprimer un client rafraichit
+    // la liste (ClientController).
 
     return Scaffold(
       appBar: AppBar(
@@ -209,7 +210,7 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
             ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => clientController.loadClients(),
+            onPressed: () => clientController.loadClientsPage(),
           ),
         ],
       ),
@@ -245,7 +246,12 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
                       )
                     : null,
               ),
-              onChanged: (value) => setState(() {}),
+              onChanged: (value) {
+                setState(() {});
+                // La recherche porte sur les clients charges : on charge le
+                // reste (une seule fois) pour qu'elle couvre toute la liste.
+                if (value.trim().isNotEmpty) clientController.chargerTousLesClients();
+              },
             ),
           ),
 
@@ -258,15 +264,30 @@ class _ClientsListScreenState extends State<ClientsListScreen> {
 
               final clients = _filteredClients(clientController);
 
+              final pied = PiedListePagine(
+                aPlus: clientController.aPlusDeClients,
+                chargement: clientController.isLoadingMoreClients,
+                nbCharges: clientController.clientsPage.length,
+                libelle: 'clients',
+                onChargerPlus: clientController.loadMoreClients,
+              );
+
               if (clients.isEmpty) {
-                return const Center(
-                  child: Text('Aucun client trouvé'),
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Aucun client trouvé'),
+                      pied,
+                    ],
+                  ),
                 );
               }
 
               return ListView.builder(
-                itemCount: clients.length,
+                itemCount: clients.length + 1,
                 itemBuilder: (context, index) {
+                  if (index == clients.length) return pied;
                   final client = clients[index];
                   return Card(
                     margin: const EdgeInsets.symmetric(

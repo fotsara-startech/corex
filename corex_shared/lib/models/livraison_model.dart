@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../constants/types_livraison.dart';
 
 class LivraisonModel {
   final String id;
@@ -32,15 +33,34 @@ class LivraisonModel {
   /// retiré au bureau, n'en a donc jamais. Exiger une zone pour tous les colis
   /// rendait impossible l'attribution d'une expédition.
   ///
-  /// - zone renseignée : on la reprend, quel que soit le mode ;
-  /// - pas de zone et mode « domicile » : erreur, la donnée est incomplète ;
-  /// - pas de zone et autre mode : [zoneHorsZone].
-  static String zonePourAttribution({required String? zoneId, required String modeLivraison}) {
+  /// - zone renseignée : on la reprend, quel que soit le mode ou le type ;
+  /// - pas de zone et zone requise ([zoneRequise]) : erreur, la donnée est
+  ///   incomplète ;
+  /// - pas de zone et zone non requise : [zoneHorsZone].
+  ///
+  /// [typeLivraison] est le type choisi à l'attribution. Par défaut, livraison
+  /// finale : le comportement historique, le plus strict.
+  static String zonePourAttribution({
+    required String? zoneId,
+    required String modeLivraison,
+    String typeLivraison = TypesLivraison.livraisonFinale,
+  }) {
     if (zoneId != null && zoneId.isNotEmpty) return zoneId;
-    if (modeLivraison == 'domicile') {
+    if (zoneRequise(modeLivraison: modeLivraison, typeLivraison: typeLivraison)) {
       throw Exception('Le colis n\'a pas de zone définie');
     }
     return zoneHorsZone;
+  }
+
+  /// Une zone est-elle exigée pour ce colis et ce type d'attribution ?
+  ///
+  /// Seulement pour une **livraison finale à domicile** : la zone fixe le tarif
+  /// de la remise chez le destinataire. Une expédition vers une agence de
+  /// transport, ou une récupération, ne livre pas le destinataire : le colis
+  /// va à l'agence ou en revient, la zone n'y change rien. Un colis à domicile
+  /// dont la zone n'a pas été saisie reste donc expédiable.
+  static bool zoneRequise({required String modeLivraison, required String typeLivraison}) {
+    return modeLivraison == 'domicile' && typeLivraison == TypesLivraison.livraisonFinale;
   }
 
   LivraisonModel({

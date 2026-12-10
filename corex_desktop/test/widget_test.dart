@@ -11,8 +11,10 @@ void main() {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const CorexDesktopApp());
 
-    // Verify that the login screen is displayed
-    expect(find.text('COREX'), findsWidgets);
+    // L'application affiche d'abord son écran d'initialisation
+    // (« Initialisation de COREX... ») : on cherche donc le nom dans le texte
+    // plutôt qu'une correspondance exacte, qui ne trouvait rien.
+    expect(find.textContaining('COREX'), findsWidgets);
 
     // Since this is a complex app with Firebase initialization,
     // we just verify the app builds without crashing

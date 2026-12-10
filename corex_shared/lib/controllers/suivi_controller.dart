@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import '../models/colis_model.dart';
+import '../models/user_model.dart';
 import '../services/colis_service.dart';
+import '../utils/page_resultat.dart';
 import 'auth_controller.dart';
 import '../utils/safe_snackbar.dart';
 
@@ -33,6 +38,25 @@ class SuiviController extends GetxController {
   final Rx<DateTime?> dateFinFilter = Rx<DateTime?>(null);
   final RxBool afficherRetours = false.obs; // Nouveau filtre pour les retours
 
+  // --- Pagination -----------------------------------------------------------
+  //
+  // La liste se charge par pages de [taillePageListe] colis (les plus recents
+  // d'abord) au lieu de lire toute la collection a chaque ouverture. Les
+  // filtres (recherche, statut, paiement, agence...) s'appliquent aux colis
+  // DEJA charges ; seule la plage de dates est transmise au serveur.
+  final RxBool aPlusDeColis = false.obs;
+  final RxBool isLoadingMore = false.obs;
+  DocumentSnapshot? _curseur;
+
+  /// Passe a vrai si Firestore refuse la requete paginee (index composite
+  /// absent ou pas encore construit) : on revient alors au chargement complet.
+  bool _paginationIndisponible = false;
+
+  /// Numero du chargement en cours, pour ignorer la reponse d'un chargement
+  /// qu'un autre a rendu obsolete (changement de dates, actualisation).
+  int _chargementId = 0;
+  Timer? _timerDates;
+
   // Statuts disponibles
   final List<String> statutsDisponibles = [
     'tous',
@@ -59,13 +83,38 @@ class SuiviController extends GetxController {
     ever(selectedAgenceFilter, (_) => applyFilters());
     ever(selectedCommercialFilter, (_) => applyFilters());
     ever(selectedCoursierFilter, (_) => applyFilters());
-    ever(dateDebutFilter, (_) => applyFilters());
-    ever(dateFinFilter, (_) => applyFilters());
+    // La plage de dates est appliquee par le serveur (sinon on ne filtrerait
+    // que les colis deja charges) : un changement relance la premiere page.
+    ever(dateDebutFilter, (_) => _rechargerApresChangementDates());
+    ever(dateFinFilter, (_) => _rechargerApresChangementDates());
     ever(afficherRetours, (_) => applyFilters());
   }
 
-  /// Charge tous les colis selon le rôle de l'utilisateur
+  @override
+  void onClose() {
+    _timerDates?.cancel();
+    super.onClose();
+  }
+
+  void _rechargerApresChangementDates() {
+    // Les deux dates changent souvent ensemble (reinitialisation des filtres) :
+    // on attend un instant pour ne lancer qu'un seul chargement.
+    _timerDates?.cancel();
+    _timerDates = Timer(const Duration(milliseconds: 300), () {
+      if (_paginationIndisponible) {
+        applyFilters(); // liste complete deja en memoire
+      } else {
+        loadColis();
+      }
+    });
+  }
+
+  /// Charge la premiere page de colis selon le rôle de l'utilisateur.
+  ///
+  /// Remet la pagination a zero : a utiliser pour ouvrir ou actualiser l'ecran.
+  /// Pour la suite de la liste, voir [chargerPlus].
   Future<void> loadColis() async {
+    final id = ++_chargementId;
     try {
       isLoading.value = true;
       final user = authController.currentUser.value;
@@ -75,40 +124,153 @@ class SuiviController extends GetxController {
         return;
       }
 
-      List<ColisModel> colis = [];
+      _curseur = null;
 
-      // Charger selon le rôle
-      switch (user.role) {
-        case 'pdg':
-          colis = await colisService.getAllColis();
-          break;
-        case 'admin':
-        case 'gestionnaire':
-        case 'agent':
-          if (user.agenceId != null) {
-            colis = await colisService.getColisByAgence(user.agenceId!);
-          }
-          break;
-        case 'commercial':
-          colis = await colisService.getColisByCommercial(user.id);
-          break;
-        case 'coursier':
-          colis = await colisService.getAllColis();
-          colis = colis.where((c) => c.coursierId == user.id).toList();
-          break;
-        case 'caisse':
-          if (user.agenceId != null) {
-            colis = await colisService.getColisByAgence(user.agenceId!);
-          }
-          break;
+      if (_paginationIndisponible) {
+        await _chargerToutSansPagination(user);
+        return;
       }
 
-      colisList.value = colis;
+      try {
+        final page = await _pageSelonRole(user);
+        if (id != _chargementId) return; // un chargement plus recent a pris le relais
+
+        colisList.value = page.elements;
+        _curseur = page.curseur;
+        aPlusDeColis.value = page.aPlus;
+      } on FirebaseException catch (e) {
+        if (e.code != 'failed-precondition') rethrow;
+        // Index composite manquant ou en cours de construction : la liste reste
+        // utilisable, mais sans pagination (lecture complete, comme avant).
+        print('⚠️ [SUIVI_CONTROLLER] Index Firestore indisponible, chargement complet: ${e.message}');
+        _paginationIndisponible = true;
+        await _chargerToutSansPagination(user);
+        return;
+      }
+
       applyFilters();
     } catch (e) {
       safeSnackbar('Erreur', 'Impossible de charger les colis: $e');
     } finally {
-      isLoading.value = false;
+      if (id == _chargementId) isLoading.value = false;
+    }
+  }
+
+  /// Charge la page suivante et l'ajoute a la liste. Sans effet s'il n'y en a
+  /// plus ou si un chargement est deja en cours.
+  Future<void> chargerPlus() async {
+    if (_paginationIndisponible || !aPlusDeColis.value || isLoadingMore.value || _curseur == null) return;
+
+    final user = authController.currentUser.value;
+    if (user == null) return;
+
+    final id = _chargementId;
+    isLoadingMore.value = true;
+    try {
+      final page = await _pageSelonRole(user, apres: _curseur);
+      if (id != _chargementId) return; // la liste a ete rechargee entre-temps
+
+      final dejaLa = colisList.map((c) => c.id).toSet();
+      colisList.addAll(page.elements.where((c) => !dejaLa.contains(c.id)));
+      _curseur = page.curseur ?? _curseur;
+      aPlusDeColis.value = page.aPlus;
+      applyFilters();
+    } catch (e) {
+      safeSnackbar('Erreur', 'Impossible de charger la suite des colis: $e');
+    } finally {
+      isLoadingMore.value = false;
+    }
+  }
+
+  /// Charge toutes les pages restantes.
+  ///
+  /// Pour les actions qui portent sur l'ensemble de la liste (export Excel) :
+  /// c'est volontairement une lecture complete, declenchee par l'utilisateur.
+  Future<void> chargerTout() async {
+    while (isLoadingMore.value) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    while (aPlusDeColis.value && !_paginationIndisponible) {
+      final avant = colisList.length;
+      await chargerPlus();
+      // Aucun progres (erreur reseau) : on s'arrete plutot que de boucler.
+      if (colisList.length == avant) break;
+    }
+  }
+
+  /// Une page de colis, avec le filtre que le rôle impose.
+  Future<PageResultat<ColisModel>> _pageSelonRole(UserModel user, {DocumentSnapshot? apres}) {
+    final debut = dateDebutFilter.value;
+    final fin = dateFinFilter.value;
+
+    switch (user.role) {
+      case 'pdg':
+        return colisService.getColisPage(debut: debut, fin: fin, apres: apres);
+      case 'admin':
+      case 'gestionnaire':
+      case 'agent':
+      case 'caisse':
+        if (user.agenceId == null) return Future.value(PageResultat.vide<ColisModel>());
+        return colisService.getColisPage(agenceId: user.agenceId, debut: debut, fin: fin, apres: apres);
+      case 'commercial':
+        return colisService.getColisPage(commercialId: user.id, debut: debut, fin: fin, apres: apres);
+      case 'coursier':
+        return colisService.getColisPage(coursierId: user.id, debut: debut, fin: fin, apres: apres);
+      default:
+        return Future.value(PageResultat.vide<ColisModel>());
+    }
+  }
+
+  /// Chargement complet, sans pagination (repli si l'index Firestore manque).
+  Future<void> _chargerToutSansPagination(UserModel user) async {
+    List<ColisModel> colis = [];
+
+    switch (user.role) {
+      case 'pdg':
+        colis = await colisService.getAllColis();
+        break;
+      case 'admin':
+      case 'gestionnaire':
+      case 'agent':
+      case 'caisse':
+        if (user.agenceId != null) {
+          colis = await colisService.getColisByAgence(user.agenceId!);
+        }
+        break;
+      case 'commercial':
+        colis = await colisService.getColisByCommercial(user.id);
+        break;
+      case 'coursier':
+        colis = await colisService.getColisByCoursier(user.id);
+        break;
+    }
+
+    colisList.value = colis;
+    aPlusDeColis.value = false;
+    applyFilters();
+  }
+
+  /// Relit UN colis et le remplace dans la liste (et dans [selectedColis]).
+  ///
+  /// A utiliser apres une modification a la place de [loadColis] : une seule
+  /// lecture, et la liste garde ses pages deja chargees. Un rechargement
+  /// ramenerait a la premiere page et le colis modifie pourrait en sortir.
+  Future<void> rafraichirColis(String colisId) async {
+    try {
+      final frais = await colisService.getColisById(colisId);
+      if (frais == null) return;
+
+      final i = colisList.indexWhere((c) => c.id == colisId);
+      if (i >= 0) {
+        colisList[i] = frais;
+        applyFilters();
+      }
+      if (selectedColis.value?.id == colisId) selectedColis.value = frais;
+    } catch (e) {
+      print('⚠️ [SUIVI_CONTROLLER] Rafraichissement du colis $colisId impossible, rechargement: $e');
+      await loadColis();
+      final updated = colisList.firstWhereOrNull((c) => c.id == colisId);
+      if (updated != null) selectedColis.value = updated;
     }
   }
 
@@ -222,11 +384,9 @@ class SuiviController extends GetxController {
       await colisService.updateStatut(colisId, newStatut, user.id, commentaire);
 
       safeSnackbar('Succès', 'Statut mis à jour avec succès');
-      await loadColis();
 
-      // Mettre à jour le colis sélectionné avec les nouvelles données
-      final updated = colisList.firstWhereOrNull((c) => c.id == colisId);
-      if (updated != null) selectedColis.value = updated;
+      // Relit uniquement ce colis (et met a jour le colis selectionne)
+      await rafraichirColis(colisId);
     } catch (e) {
       safeSnackbar('Erreur', 'Impossible de mettre à jour le statut: $e');
     } finally {
@@ -340,9 +500,7 @@ class SuiviController extends GetxController {
         duration: const Duration(seconds: 3),
       );
 
-      await loadColis();
-      final updated = colisList.firstWhereOrNull((c) => c.id == colis.id);
-      if (updated != null) selectedColis.value = updated;
+      await rafraichirColis(colis.id);
     } catch (e) {
       print('❌ [SUIVI_CONTROLLER] Erreur paiement colis: $e');
       safeSnackbar('Erreur', 'Impossible d\'enregistrer le paiement: $e');

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../models/colis_model.dart';
+import '../models/livraison_model.dart';
 import '../models/transaction_model.dart';
 import '../services/colis_service.dart';
 import '../services/transaction_service.dart';
@@ -119,9 +120,11 @@ class DashboardController extends GetxController {
 
       List<ColisModel> colis;
 
-      // Si PDG, récupérer tous les colis
+      // Si PDG : uniquement les colis de la periode (requete bornee). Lire toute
+      // la collection pour filtrer ensuite en memoire coutait un nombre de
+      // lectures egal au total des colis a chaque affichage.
       if (user.role == 'pdg') {
-        colis = await _colisService.getAllColis();
+        colis = await _colisService.getColisByPeriod(debut, fin);
       } else {
         // Sinon, colis de l'agence
         final agenceId = user.agenceId;
@@ -148,7 +151,7 @@ class DashboardController extends GetxController {
 
       // Compter les livraisons
       if (user.role == 'pdg') {
-        final livraisons = await _livraisonService.getAllLivraisons();
+        final livraisons = await _livraisonService.getLivraisonsByPeriod(debut, fin);
         final livraisonsPeriode = livraisons.where((l) =>
           l.dateCreation.isAfter(debut) && l.dateCreation.isBefore(fin)
         ).toList();
@@ -178,9 +181,35 @@ class DashboardController extends GetxController {
       // Générer les points de données selon la période
       final dataPoints = _generateDataPoints(debut, fin);
 
+      if (dataPoints.isEmpty) return;
+
       List<Map<String, dynamic>> caData = [];
       List<Map<String, dynamic>> colisData = [];
       List<Map<String, dynamic>> livraisonsData = [];
+
+      // Colis et livraisons sont charges UNE SEULE FOIS pour toute la plage du
+      // graphique, puis repartis par point en memoire. Auparavant chaque point
+      // (6 a 12 selon la periode) relisait toutes les collections.
+      final plageDebut = dataPoints
+          .map((p) => p['debut'] as DateTime)
+          .reduce((a, b) => a.isBefore(b) ? a : b);
+      final plageFin = dataPoints
+          .map((p) => p['fin'] as DateTime)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      final agenceIdUser = user.agenceId;
+
+      final List<ColisModel> tousColis;
+      final List<LivraisonModel> toutesLivraisons;
+      if (user.role == 'pdg') {
+        tousColis = await _colisService.getColisByPeriod(plageDebut, plageFin);
+        toutesLivraisons = await _livraisonService.getLivraisonsByPeriod(plageDebut, plageFin);
+      } else if (agenceIdUser != null) {
+        tousColis = await _colisService.getColisByAgence(agenceIdUser);
+        toutesLivraisons = await _livraisonService.getLivraisonsByAgence(agenceIdUser);
+      } else {
+        tousColis = [];
+        toutesLivraisons = [];
+      }
 
       for (var point in dataPoints) {
         final pointDebut = point['debut'] as DateTime;
@@ -205,33 +234,14 @@ class DashboardController extends GetxController {
         }
 
         // Colis pour ce point
-        List<ColisModel> colis;
-        if (user.role == 'pdg') {
-          colis = await _colisService.getAllColis();
-        } else {
-          final agenceId = user.agenceId;
-          colis = agenceId != null ? await _colisService.getColisByAgence(agenceId) : [];
-        }
-        colis = colis.where((c) => 
+        final colis = tousColis.where((c) =>
           c.dateCollecte.isAfter(pointDebut) && c.dateCollecte.isBefore(pointFin)
         ).toList();
 
         // Livraisons pour ce point
-        int nbLivraisons = 0;
-        if (user.role == 'pdg') {
-          final livraisons = await _livraisonService.getAllLivraisons();
-          nbLivraisons = livraisons.where((l) =>
-            l.dateCreation.isAfter(pointDebut) && l.dateCreation.isBefore(pointFin)
-          ).length;
-        } else {
-          final agenceId = user.agenceId;
-          if (agenceId != null) {
-            final livraisons = await _livraisonService.getLivraisonsByAgence(agenceId);
-            nbLivraisons = livraisons.where((l) =>
-              l.dateCreation.isAfter(pointDebut) && l.dateCreation.isBefore(pointFin)
-            ).length;
-          }
-        }
+        final nbLivraisons = toutesLivraisons.where((l) =>
+          l.dateCreation.isAfter(pointDebut) && l.dateCreation.isBefore(pointFin)
+        ).length;
 
         caData.add({'label': label, 'value': ca});
         colisData.add({'label': label, 'value': colis.length});

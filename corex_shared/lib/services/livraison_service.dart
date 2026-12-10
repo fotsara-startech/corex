@@ -60,24 +60,10 @@ class LivraisonService extends GetxService {
     try {
       print('📋 [LIVRAISON_SERVICE] Récupération livraisons pour coursier: $coursierId');
 
-      // D'abord, récupérer TOUTES les livraisons pour debug
-      final allSnapshot = await FirebaseService.livraisons.get().timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          print('⚠️ [LIVRAISON_SERVICE] Timeout - Mode offline');
-          throw Exception('Timeout: Pas de connexion réseau');
-        },
-      );
-
-      print('📊 [LIVRAISON_SERVICE] Total livraisons dans Firebase: ${allSnapshot.docs.length}');
-
-      // Afficher les coursierId de toutes les livraisons
-      for (var doc in allSnapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        print('   - Livraison ${doc.id}: coursierId = ${data['coursierId']}');
-      }
-
-      // Maintenant filtrer par coursier
+      // Une seule requete filtree. Une lecture de TOUTE la collection
+      // `livraisons` (uniquement pour du debug) precedait celle-ci : chaque
+      // appel coutait le total des livraisons de l'entreprise en lectures
+      // Firestore, en plus de celles du coursier.
       final snapshot = await FirebaseService.livraisons.where('coursierId', isEqualTo: coursierId).get().timeout(
         const Duration(seconds: 10),
         onTimeout: () {

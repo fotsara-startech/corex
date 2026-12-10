@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:corex_shared/controllers/auth_controller.dart';
 import 'package:corex_shared/controllers/livraison_controller.dart';
 import 'package:corex_shared/models/colis_model.dart';
+import 'package:corex_shared/models/livraison_model.dart';
+import 'package:corex_shared/constants/app_constants.dart';
 import 'package:corex_shared/models/user_model.dart';
 import 'package:corex_shared/services/colis_service.dart';
 import 'package:corex_shared/services/user_service.dart';
@@ -273,6 +275,32 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
     });
   }
 
+  /// Vrai si le colis ne peut pas etre attribue AVEC CE TYPE faute de zone.
+  ///
+  /// Seule une livraison finale a domicile exige une zone (elle fixe le tarif
+  /// de la remise chez le destinataire). Une expedition vers une agence de
+  /// transport, ou une recuperation, n'en a pas besoin : un colis sans zone
+  /// reste donc expediable. Regle partagee avec le controleur
+  /// (`LivraisonModel.zoneRequise`), qui la verifie a l'attribution.
+  bool _zoneManquante(ColisModel colis, String typeLivraison) {
+    final sansZone = colis.zoneId == null || colis.zoneId!.isEmpty;
+    return sansZone &&
+        LivraisonModel.zoneRequise(modeLivraison: colis.modeLivraison, typeLivraison: typeLivraison);
+  }
+
+  static const String _messageZoneManquante =
+      'Zone non définie : seule une expédition ou une récupération peut être attribuée. '
+      'Une livraison finale à domicile exige une zone.';
+
+  /// Libelle de zone affiche sur la carte du colis.
+  String _libelleZone(ColisModel colis) {
+    final zoneId = colis.zoneId;
+    if (zoneId == null || zoneId.isEmpty) {
+      return colis.modeLivraison == AppConstants.modeDomicile ? 'Zone non définie' : LivraisonModel.zoneHorsZone;
+    }
+    return _zoneNoms[zoneId] ?? zoneId;
+  }
+
   void _showAttributionDialog(ColisModel colis) {
     UserModel? selectedCoursier;
     String selectedTypeLivraison = TypesLivraison.livraisonFinale;
@@ -380,6 +408,15 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                       });
                     },
                   ),
+                  if (_zoneManquante(colis, selectedTypeLivraison)) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Ce colis n\'a pas de zone : une livraison finale à domicile est impossible. '
+                      'Choisissez « ${TypesLivraison.getLibelle(TypesLivraison.expedition)} » '
+                      'ou définissez d\'abord la zone.',
+                      style: const TextStyle(color: Colors.red, fontSize: 12),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   const Text('Sélectionner un coursier:', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -437,7 +474,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
               child: const Text('Annuler'),
             ),
             ElevatedButton(
-              onPressed: selectedCoursier == null
+              onPressed: (selectedCoursier == null || _zoneManquante(colis, selectedTypeLivraison))
                   ? null
                   : () async {
                       final montant = paiementALaLivraison ? double.tryParse(montantController.text) : null;
@@ -1215,7 +1252,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              colis.zoneId == null ? 'Zone non définie' : (_zoneNoms[colis.zoneId] ?? colis.zoneId!),
+                              _libelleZone(colis),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.orange[900],
@@ -1266,18 +1303,18 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                         ),
                       ],
                       const SizedBox(height: 12),
-                      if (colis.zoneId == null || colis.zoneId!.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 8),
+                      if (_zoneManquante(colis, TypesLivraison.livraisonFinale))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: Text(
-                            'Zone non définie : attribuez d\'abord une zone à ce colis avant de pouvoir l\'attribuer à un coursier.',
-                            style: TextStyle(color: Colors.red, fontSize: 12),
+                            _messageZoneManquante,
+                            style: TextStyle(color: Colors.orange[900], fontSize: 12),
                           ),
                         ),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: (colis.zoneId == null || colis.zoneId!.isEmpty) ? null : () => _showAttributionDialog(colis),
+                          onPressed: () => _showAttributionDialog(colis),
                           icon: const Icon(Icons.person_add),
                           label: const Text('Attribuer'),
                           style: ElevatedButton.styleFrom(
@@ -1311,7 +1348,7 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
-                                    colis.zoneId == null ? 'Zone non définie' : (_zoneNoms[colis.zoneId] ?? colis.zoneId!),
+                                    _libelleZone(colis),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.orange[900],
@@ -1367,11 +1404,9 @@ class _AttributionLivraisonScreenState extends State<AttributionLivraisonScreen>
                       ),
                       const SizedBox(width: 16),
                       Tooltip(
-                        message: (colis.zoneId == null || colis.zoneId!.isEmpty)
-                            ? 'Zone non définie : attribuez d\'abord une zone à ce colis avant de pouvoir l\'attribuer à un coursier.'
-                            : '',
+                        message: _zoneManquante(colis, TypesLivraison.livraisonFinale) ? _messageZoneManquante : '',
                         child: ElevatedButton.icon(
-                          onPressed: (colis.zoneId == null || colis.zoneId!.isEmpty) ? null : () => _showAttributionDialog(colis),
+                          onPressed: () => _showAttributionDialog(colis),
                           icon: const Icon(Icons.person_add),
                           label: const Text('Attribuer'),
                           style: ElevatedButton.styleFrom(

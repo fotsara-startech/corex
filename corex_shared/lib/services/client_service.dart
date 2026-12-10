@@ -1,13 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import '../models/client_model.dart';
+import '../utils/cache_ttl.dart';
+import '../utils/page_resultat.dart';
 import 'firebase_service.dart';
 
 class ClientService extends GetxService {
+  // Les recherches par nom / telephone / email (autocompletion) sont filtrees
+  // cote application, car Firestore ne sait pas faire de recherche partielle.
+  // Elles relisaient donc TOUS les clients de l'agence a chaque lettre tapee.
+  // La liste de l'agence est maintenant lue une fois puis reutilisee 2 minutes ;
+  // toute ecriture faite depuis ce poste l'invalide. Un client cree sur un
+  // autre poste peut apparaitre dans l'autocompletion avec au plus 2 minutes
+  // de retard.
+  final CacheTtl<List<ClientModel>> _cacheClientsAgence = CacheTtl(ttl: const Duration(minutes: 2));
+
+  Future<List<ClientModel>> _clientsDeLAgence(String agenceId) {
+    return _cacheClientsAgence.obtenir(agenceId, () async {
+      final snapshot = await FirebaseService.clients.where('agenceId', isEqualTo: agenceId).get();
+      return snapshot.docs.map((doc) => ClientModel.fromFirestore(doc)).toList();
+    });
+  }
+
   Future<String> createClient(ClientModel client) async {
     print('📝 [CLIENT_SERVICE] Création client: ${client.nom}');
     // Utiliser add() pour générer automatiquement l'ID
     final docRef = await FirebaseService.clients.add(client.toFirestore());
+    _cacheClientsAgence.invalider();
     print('✅ [CLIENT_SERVICE] Client créé avec ID: ${docRef.id}');
     return docRef.id;
   }
@@ -15,6 +34,7 @@ class ClientService extends GetxService {
   Future<void> updateClient(String clientId, Map<String, dynamic> data) async {
     data['updatedAt'] = Timestamp.now();
     await FirebaseService.clients.doc(clientId).update(data);
+    _cacheClientsAgence.invalider();
   }
 
   Future<ClientModel?> getClientById(String clientId) async {
@@ -27,6 +47,25 @@ class ClientService extends GetxService {
     final client = ClientModel.fromFirestore(doc);
     print('✅ [CLIENT_SERVICE] Client trouvé: ${client.nom}');
     return client;
+  }
+
+  /// Une page de clients de l'agence, du plus recemment modifie au plus ancien.
+  ///
+  /// S'appuie sur l'index composite `agenceId + updatedAt` (declare dans
+  /// `firestore.indexes.json`) ; s'il manque, Firestore leve `failed-precondition`,
+  /// laisse remonter pour que l'appelant se rabatte sur [getClientsByAgence].
+  Future<PageResultat<ClientModel>> getClientsPage(
+    String agenceId, {
+    DocumentSnapshot? apres,
+    int taille = taillePageListe,
+  }) {
+    final requete = FirebaseService.clients.where('agenceId', isEqualTo: agenceId).orderBy('updatedAt', descending: true);
+    return lirePage<ClientModel>(
+      requete: requete,
+      depuisDoc: ClientModel.fromFirestore,
+      apres: apres,
+      taille: taille,
+    );
   }
 
   Future<List<ClientModel>> getClientsByAgence(String agenceId) async {
@@ -64,10 +103,10 @@ class ClientService extends GetxService {
   }
 
   Future<List<ClientModel>> searchClientsByName(String query, String agenceId) async {
-    final snapshot = await FirebaseService.clients.where('agenceId', isEqualTo: agenceId).get();
+    final clients = await _clientsDeLAgence(agenceId);
 
     // Filtrage et tri côté client car Firestore ne supporte pas les recherches partielles
-    final results = snapshot.docs.map((doc) => ClientModel.fromFirestore(doc)).where((client) => client.nom.toLowerCase().contains(query.toLowerCase())).toList();
+    final results = clients.where((client) => client.nom.toLowerCase().contains(query.toLowerCase())).toList();
 
     // Trier par nom
     results.sort((a, b) => a.nom.compareTo(b.nom));
@@ -100,12 +139,11 @@ class ClientService extends GetxService {
   Future<List<ClientModel>> searchClientsMultiCriteria(String query, String agenceId) async {
     print('🔍 [CLIENT_SERVICE] Recherche multi-critères: $query');
     
-    final snapshot = await FirebaseService.clients.where('agenceId', isEqualTo: agenceId).get();
+    final clients = await _clientsDeLAgence(agenceId);
     final queryLower = query.toLowerCase().trim();
 
     // Filtrage par nom, téléphone ou email
-    final results = snapshot.docs
-        .map((doc) => ClientModel.fromFirestore(doc))
+    final results = clients
         .where((client) {
           final nomMatch = client.nom.toLowerCase().contains(queryLower);
           final phoneMatch = client.telephone.contains(query.replaceAll(RegExp(r'[\s\-\(\)]'), ''));
@@ -132,6 +170,7 @@ class ClientService extends GetxService {
 
   Future<void> deleteClient(String clientId) async {
     await FirebaseService.clients.doc(clientId).delete();
+    _cacheClientsAgence.invalider();
   }
 
   Stream<List<ClientModel>> watchClientsByAgence(String agenceId) {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:mailer/mailer.dart';
 import 'package:mailer/smtp_server.dart';
 import 'package:get/get.dart';
+import '../config/app_environment.dart';
 import '../models/colis_model.dart';
 import '../models/user_model.dart';
 import '../models/livraison_model.dart';
@@ -219,6 +220,15 @@ class EmailService extends GetxService {
 
   /// Envoie effectivement l'email
   Future<void> _sendEmailInternal(EmailTask emailTask) async {
+    // Garde-fou : un build de TEST n'envoie pas de vrais e-mails. La base de
+    // test peut contenir de vraies adresses, et le compte d'envoi est celui de
+    // la production. Pour tester l'envoi malgre tout, compiler avec
+    // --dart-define=COREX_EMAILS_REELS=true.
+    if (AppEnvironment.estTest && !AppEnvironment.emailsReelsEnTest) {
+      print('📧 [EMAIL][TEST] Envoi désactivé (environnement de test) : "${emailTask.subject}" → ${emailTask.to}');
+      return;
+    }
+
     final message = Message()
       ..from = Address(_fromEmail, _fromName)
       ..recipients.add(Address(emailTask.to, emailTask.toName))
