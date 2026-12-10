@@ -1,0 +1,30 @@
+---
+const texte =
+  "Chaque jour, des colis traversent le Cameroun. Derrière chacun, quelqu'un attend : une mère à Garoua, une boutique à Bafoussam, un client à Bonapriso. Notre métier, c'est qu'ils n'attendent jamais pour rien.";
+const mots = texte.split(' ');
+const forts = new Set(['attend', 'jamais', 'rien.']);
+---
+
+<section class="manifeste" id="manifeste">
+  <div class="wrap">
+    <span class="eyebrow">Pourquoi COREX</span>
+    <p class="texte" data-manifeste>
+      {mots.map((m) => <span class:list={['w', { fort: forts.has(m) }]}>{m} </span>)}
+    </p>
+    <div class="signature" data-reveal>
+      <span class="trait"></span>
+      <span>Une entreprise camerounaise, des coursiers d'ici,<br />un réseau qui connaît chaque route.</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .manifeste { padding: 170px 0 140px; background: var(--creme); }
+  .texte { font-family: var(--font-titre); font-size: clamp(32px, 4.6vw, 64px); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; margin-top: 28px; max-width: 1120px; }
+  .w { color: var(--noir); }
+  :global(html.anim) .w { opacity: .14; }
+  .fort { color: var(--vert); }
+  .signature { display: flex; align-items: center; gap: 18px; margin-top: 52px; color: var(--gris); font-size: 16px; }
+  .trait { width: 60px; height: 2px; background: var(--vert); flex: 0 0 auto; }
+  @media (max-width: 760px) { .manifeste { padding: 110px 0 90px; } }
+</style>

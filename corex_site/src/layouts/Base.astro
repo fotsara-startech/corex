@@ -1,7 +1,10 @@
 ---
 import '@fontsource-variable/inter';
+import '@fontsource-variable/bricolage-grotesque';
+import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import { site } from '../data/site';
+import { photos, urlPhoto } from '../data/photos';
 
 interface Props {
   title?: string;
@@ -9,6 +12,7 @@ interface Props {
 }
 const { title = site.titre, description = site.description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
+const ogImage = urlPhoto(photos.hero.src, 1200);
 ---
 
 <!doctype html>
@@ -20,14 +24,31 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/logo-corex.png" />
+    <link rel="preconnect" href="https://images.pexels.com" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_CM" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="theme-color" content="#2E7D32" />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0D1710" />
+    <script is:inline>
+      // Active les états initiaux des animations, sauf si l'utilisateur a
+      // demandé moins de mouvement. Filet de sécurité : si le script
+      // d'animation ne démarre pas en 3 s, on réaffiche tout.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('anim');
+        setTimeout(function () {
+          if (!window.__corexAnim) document.documentElement.classList.remove('anim');
+        }, 3000);
+      }
+    </script>
   </head>
   <body>
     <slot />
+    <script>
+      import '../scripts/animations';
+    </script>
   </body>
 </html>

@@ -1,0 +1,40 @@
+---
+import { stats } from '../data/stats';
+
+// Deux bandes défilantes en sens opposés : compagnies partenaires, puis villes.
+const ligne1 = stats.partenaires;
+const ligne2 = stats.villes;
+---
+
+<div class="bandeau" aria-label="Compagnies partenaires et villes desservies">
+  <div class="piste p1">
+    {[0, 1].map((k) => (
+      <div class="groupe" aria-hidden={k === 1 ? 'true' : undefined}>
+        {ligne1.map((n) => <span class="item">{n}<i>✦</i></span>)}
+      </div>
+    ))}
+  </div>
+  <div class="piste p2">
+    {[0, 1].map((k) => (
+      <div class="groupe" aria-hidden={k === 1 ? 'true' : undefined}>
+        {ligne2.map((n) => <span class="item ville">{n}<i>●</i></span>)}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .bandeau { background: var(--vert); color: #fff; padding: 22px 0; overflow: hidden; transform: rotate(-1.6deg); margin: -26px -2% 0; width: 104%; position: relative; z-index: 5; box-shadow: 0 20px 50px rgba(27,94,32,.25); }
+  .piste { display: flex; width: max-content; }
+  .groupe { display: flex; flex: 0 0 auto; }
+  .p1 .groupe { animation: defile 38s linear infinite; }
+  .p2 .groupe { animation: defile 46s linear infinite reverse; }
+  .p2 { margin-top: 8px; }
+  .item { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-family: var(--font-titre); font-size: clamp(22px, 2.6vw, 34px); font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .item i { font-style: normal; color: var(--lime); font-size: .6em; }
+  .ville { color: transparent; -webkit-text-stroke: 1.2px rgba(255,255,255,.75); }
+  .ville i { -webkit-text-stroke: 0; color: rgba(255,255,255,.5); font-size: .35em; }
+  @keyframes defile { to { transform: translateX(-100%); } }
+  .bandeau:hover .groupe { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .groupe { animation: none !important; } }
+</style>

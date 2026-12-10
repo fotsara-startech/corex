@@ -1,0 +1,28 @@
+---
+import { photos, urlPhoto, srcsetPhoto, type PhotoNom } from '../data/photos';
+
+interface Props {
+  nom: PhotoNom;
+  /** Attribut `sizes` : largeur affichée selon l'écran. */
+  sizes?: string;
+  /** Photo visible au premier écran : chargée en priorité. */
+  priorite?: boolean;
+  max?: number;
+  class?: string;
+}
+
+const { nom, sizes = '100vw', priorite = false, max = 2200, class: cls } = Astro.props;
+const p = photos[nom];
+---
+
+<img
+  class={cls}
+  src={urlPhoto(p.src, Math.min(1200, max))}
+  srcset={srcsetPhoto(p.src, max)}
+  sizes={sizes}
+  alt={p.alt}
+  loading={priorite ? 'eager' : 'lazy'}
+  fetchpriority={priorite ? 'high' : 'auto'}
+  decoding="async"
+  style={p.focus ? `object-position:${p.focus}` : undefined}
+/>

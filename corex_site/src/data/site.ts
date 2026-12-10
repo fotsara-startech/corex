@@ -20,9 +20,9 @@ export const site = {
 } as const;
 
 export const navigation = [
+  { label: 'Le voyage', href: '#voyage' },
   { label: 'Services', href: '#services' },
-  { label: 'Comment ça marche', href: '#etapes' },
+  { label: 'Entreprises', href: '#entreprises' },
+  { label: 'Réseau', href: '#reseau' },
   { label: 'Tarifs', href: '#tarifs' },
-  { label: 'Nos agences', href: '#couverture' },
-  { label: 'Entreprises', href: '#devis' },
 ] as const;

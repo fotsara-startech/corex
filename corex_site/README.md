@@ -32,3 +32,29 @@ npm run preview    # sert dist/ pour vérification
   n'est pas lisible publiquement et ne doit pas le devenir.
 - Créer le site Firebase : `firebase hosting:sites:create corex-site` (ou ajuster l'identifiant dans `.firebaserc`).
 - Déploiement : `npm run build` puis, depuis la racine, `firebase deploy --only hosting:site`.
+
+## Vrais chiffres (Firestore)
+
+Les chiffres du site (colis livrés, clients, villes, compagnies partenaires,
+délai médian) viennent de `src/data/stats.json`, généré depuis Firestore.
+Sans ce fichier, le site affiche des valeurs de démonstration (`src/data/stats.ts`).
+
+1. Console Firebase > Paramètres du projet > Comptes de service > « Générer une nouvelle clé privée ».
+   Enregistrez le fichier **hors du dépôt**.
+2. Depuis `corex_site/` :
+
+   ```powershell
+   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\chemin\hors-du-depot\cle-corex.json"
+   npm run stats
+   npm run build
+   ```
+
+Le script (`scripts/stats.mjs`) ne lit que des comptages, des noms d'agences
+partenaires et des villes : aucun montant ni donnée client.
+
+## Photos provisoires
+
+Les photos viennent de Pexels (licence libre, usage commercial autorisé) et sont
+déclarées dans `src/data/photos.ts`. Pour passer aux photos COREX, déposez les
+fichiers dans `public/photos/` et remplacez l'identifiant Pexels par le chemin
+(ex. `src: '/photos/hero.jpg'`).

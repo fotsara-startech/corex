@@ -1,22 +1,56 @@
 ---
-import { chiffres } from '../data/reseau';
+import Photo from './Photo.astro';
+import { stats, nombre } from '../data/stats';
+
+const items = [
+  { valeur: stats.colisLivres, libelle: 'colis remis à leur destinataire' },
+  { valeur: stats.clients, libelle: 'clients nous ont confié un envoi' },
+  { valeur: stats.villes.length, libelle: 'villes desservies dans le pays' },
+  stats.delaiMedianHeures
+    ? { valeur: stats.delaiMedianHeures, suffixe: ' h', libelle: 'entre la collecte et la remise, en général' }
+    : { valeur: stats.partenaires.length, libelle: 'compagnies de voyage partenaires' },
+];
 ---
 
-<section class="chiffres">
+<section class="chiffres sombre">
+  <div class="fond" data-parallax>
+    <Photo nom="doualaVille" sizes="100vw" />
+  </div>
+  <div class="voile"></div>
   <div class="wrap">
-    <div class="stats">
-      {chiffres.map((c) => <div class="stat"><b>{c.valeur}</b><span>{c.libelle}</span></div>)}
+    <div class="tete" data-reveal>
+      <span class="eyebrow">En chiffres</span>
+      <h2 class="titre-section">
+        {stats.depuis ? <>Depuis {stats.depuis},<br /></> : null}<em>la confiance se mesure.</em>
+      </h2>
+    </div>
+    <div class="grille" data-stagger>
+      {items.map((it) => (
+        <div class="chiffre">
+          <b><span data-count={it.valeur}>{nombre(it.valeur)}</span>{it.suffixe ?? ''}</b>
+          <span>{it.libelle}</span>
+        </div>
+      ))}
     </div>
   </div>
 </section>
 
 <style>
-  .chiffres { padding-top: 0; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--bord); border: 1px solid var(--bord); border-radius: var(--r); overflow: hidden; }
-  .stat { background: #fff; padding: 32px 26px; }
-  b { display: block; font-size: 40px; font-weight: 800; letter-spacing: -.04em; color: var(--vert-fonce); line-height: 1; }
-  span { display: block; font-size: 14.5px; color: var(--gris); margin-top: 8px; }
-
-  @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 620px) { .stats { grid-template-columns: 1fr; } }
+  .chiffres { overflow: hidden; padding: 150px 0; }
+  .fond { position: absolute; inset: -12% 0; }
+  .fond :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,23,16,.96) 0%, rgba(13,23,16,.78) 45%, rgba(13,23,16,.94) 100%); }
+  .wrap { position: relative; }
+  .tete h2 { margin-top: 18px; }
+  .grille { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 80px; border-top: 1px solid rgba(255,255,255,.16); }
+  .chiffre { padding: 34px 28px 0 0; }
+  .chiffre + .chiffre { padding-left: 28px; border-left: 1px solid rgba(255,255,255,.12); }
+  .chiffre b { display: block; font-family: var(--font-titre); font-size: clamp(48px, 6vw, 92px); font-weight: 700; letter-spacing: -.045em; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+  .chiffre > span { display: block; margin-top: 14px; color: rgba(255,255,255,.62); font-size: 15.5px; max-width: 220px; }
+  @media (max-width: 999px) {
+    .grille { grid-template-columns: repeat(2, 1fr); }
+    .chiffre { padding: 30px 16px 30px 0 !important; border-left: 0 !important; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .chiffre:nth-child(2n) { padding-left: 16px !important; border-left: 1px solid rgba(255,255,255,.12) !important; }
+  }
+  @media (max-width: 760px) { .chiffres { padding: 100px 0; } }
 </style>

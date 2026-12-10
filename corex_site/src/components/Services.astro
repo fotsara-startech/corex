@@ -1,26 +1,31 @@
 ---
+import Photo from './Photo.astro';
 import Check from './Check.astro';
 import { services } from '../data/offres';
 ---
 
-<section id="services">
+<section class="services" id="services">
   <div class="wrap">
-    <div class="s-head">
-      <span class="eyebrow">Nos services</span>
-      <h2>Quatre services, une seule chaîne de responsabilité</h2>
-      <p>De la porte de l'expéditeur à la main du destinataire, c'est COREX qui répond — jamais « voyez avec l'agence ».</p>
+    <div class="tete">
+      <div data-reveal>
+        <span class="eyebrow">Nos services</span>
+        <h2 class="titre-section">De votre porte<br /><em>à la sienne.</em></h2>
+      </div>
+      <p class="chapo" data-reveal>Une seule chaîne de responsabilité, du premier kilomètre au dernier. Quand vous appelez COREX, c'est COREX qui répond — jamais « voyez avec l'agence ».</p>
     </div>
-    <div class="cards">
+
+    <div class="cartes" data-stagger>
       {services.map((s) => (
-        <article class="card">
-          <div class="ic">
-            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" set:html={s.icone} />
+        <article class="carte">
+          <div class="carte-img">
+            <Photo nom={s.photo} sizes="(min-width: 1100px) 25vw, (min-width: 640px) 50vw, 92vw" max={1200} />
+            <span class="carte-num">{s.numero}</span>
           </div>
-          <h3>{s.titre}</h3>
-          <p>{s.resume}</p>
-          <ul>
-            {s.points.map((p) => <li><Check /> {p}</li>)}
-          </ul>
+          <div class="carte-txt">
+            <h3>{s.titre}</h3>
+            <p>{s.texte}</p>
+            <ul>{s.points.map((p) => <li><Check size={14} /> {p}</li>)}</ul>
+          </div>
         </article>
       ))}
     </div>
@@ -28,16 +33,22 @@ import { services } from '../data/offres';
 </section>
 
 <style>
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .card { border: 1px solid var(--bord); border-radius: var(--r); padding: 28px 24px 26px; background: #fff; transition: .2s; }
-  .card:hover { border-color: var(--vert); transform: translateY(-3px); box-shadow: var(--ombre); }
-  .ic { width: 46px; height: 46px; border-radius: 12px; background: var(--vert-clair); color: var(--vert-fonce); display: grid; place-items: center; margin-bottom: 18px; }
-  h3 { font-size: 17.5px; margin-bottom: 9px; }
-  .card p { font-size: 14.5px; color: var(--gris); }
-  ul { list-style: none; margin-top: 14px; padding: 0; font-size: 13.5px; color: #3C4043; }
+  .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 64px; }
+  .tete h2 { margin-top: 18px; }
+  .cartes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .carte { background: #fff; border-radius: 24px; overflow: hidden; box-shadow: var(--ombre); transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+  .carte:hover { transform: translateY(-8px); box-shadow: var(--ombre-f); }
+  .carte-img { position: relative; aspect-ratio: 4 / 3.4; overflow: hidden; }
+  .carte-img :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+  .carte:hover .carte-img :global(img) { transform: scale(1.08); }
+  .carte-num { position: absolute; top: 14px; left: 14px; font-family: var(--font-titre); font-weight: 700; font-size: 14px; color: var(--nuit); background: var(--lime); border-radius: 100px; padding: 5px 12px; }
+  .carte-txt { padding: 24px 24px 26px; }
+  .carte-txt h3 { font-size: 23px; margin-bottom: 10px; }
+  .carte-txt p { font-size: 15px; color: var(--gris); }
+  ul { list-style: none; padding: 0; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bord); font-size: 14px; color: #3C4043; }
   li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
   li :global(svg) { flex: 0 0 auto; margin-top: 5px; }
-
-  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 620px) { .cards { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .cartes { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { .tete { flex-direction: column; align-items: flex-start; margin-bottom: 44px; } }
+  @media (max-width: 640px) { .cartes { grid-template-columns: 1fr; } }
 </style>

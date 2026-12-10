@@ -12,10 +12,10 @@ const arguments_ = [
 <section class="suivi" id="suivi">
   <div class="wrap">
     <div class="suivi-grid">
-      <div>
+      <div data-reveal>
         <span class="eyebrow">Suivi de colis</span>
-        <h2>Où est mon colis, maintenant ?</h2>
-        <p class="lead">Chaque colis COREX reçoit un numéro de suivi dès la collecte. Entrez-le pour voir toutes les étapes, sans créer de compte.</p>
+        <h2>Déjà un numéro de suivi ?</h2>
+        <p class="lead">Chaque colis COREX reçoit un numéro dès la collecte. Entrez-le pour voir où il en est, sans créer de compte.</p>
         <ul class="suivi-list">
           {arguments_.map((a) => (
             <li>
@@ -26,7 +26,7 @@ const arguments_ = [
         </ul>
       </div>
 
-      <div class="track-card">
+      <div class="track-card" data-reveal>
         <div class="track-top">
           <h3>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.7l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.7l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><path d="M3.3 7L12 12l8.7-5M12 22V12"></path></svg>
@@ -58,9 +58,9 @@ const arguments_ = [
 </section>
 
 <style is:global>
-  .suivi { background: var(--fond); border-top: 1px solid var(--bord); border-bottom: 1px solid var(--bord); }
+  .suivi { background: var(--creme); }
   .suivi-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 52px; align-items: start; }
-  .suivi-grid h2 { font-size: clamp(26px, 3.6vw, 36px); margin: 16px 0 14px; }
+  .suivi-grid h2 { font-size: clamp(32px, 4vw, 52px); margin: 18px 0 16px; }
   .suivi-grid .lead { color: var(--gris); font-size: 17px; }
   .suivi-list { list-style: none; margin-top: 26px; display: grid; gap: 14px; padding: 0; }
   .suivi-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
@@ -68,7 +68,7 @@ const arguments_ = [
   .suivi-list b { display: block; font-weight: 600; }
   .suivi-list small { color: var(--gris); font-size: 14px; }
 
-  .track-card { background: #fff; border: 1px solid var(--bord); border-radius: 20px; box-shadow: var(--ombre-f); overflow: hidden; }
+  .track-card { background: #fff; border: 1px solid var(--bord); border-radius: 26px; box-shadow: var(--ombre-f); overflow: hidden; }
   .track-top { padding: 26px 26px 22px; border-bottom: 1px solid var(--bord); }
   .track-top h3 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
   .track-top p { font-size: 14px; color: var(--gris); margin-top: 7px; }

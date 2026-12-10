@@ -1,0 +1,89 @@
+---
+import Photo from './Photo.astro';
+import { voyage } from '../data/offres';
+---
+
+<section class="voyage sombre" id="voyage">
+  <div class="voyage-pin" data-voyage-pin>
+    <div class="wrap voyage-tete">
+      <div>
+        <span class="eyebrow">Le voyage d'un colis</span>
+        <h2 class="titre-section">Douala, 9 h 14.<br /><em>Yaoundé, le lendemain.</em></h2>
+      </div>
+      <div class="progression" aria-hidden="true">
+        <div class="barre" data-voyage-barre><i></i></div>
+        <ol class="points">
+          {voyage.map((e, i) => <li data-voyage-point><span>{String(i + 1).padStart(2, '0')}</span></li>)}
+        </ol>
+      </div>
+    </div>
+
+    <div class="piste" data-voyage-piste>
+      {voyage.map((e, i) => (
+        <article class="etape">
+          <div class="etape-img">
+            <Photo nom={e.photo} sizes="(min-width: 1000px) 34vw, 92vw" max={1600} />
+            <span class="horodatage">
+              <b>{e.heure}</b>
+              {e.lieu}
+            </span>
+          </div>
+          <div class="etape-txt">
+            <span class="num">{String(i + 1).padStart(2, '0')} / {String(voyage.length).padStart(2, '0')}</span>
+            <h3>{e.titre}</h3>
+            <p>{e.texte}</p>
+          </div>
+        </article>
+      ))}
+      <article class="etape etape-fin">
+        <p>Et pendant tout ce temps, vous saviez exactement où il était.</p>
+        <a class="btn btn-l" href="#suivi">Essayer le suivi</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .voyage { padding: 0; overflow: hidden; }
+  .voyage-pin { padding: 100px 0 56px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+  .voyage-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; width: 100%; margin-bottom: 44px; }
+  .voyage-tete .titre-section { font-size: clamp(36px, 4.6vw, 64px); }
+  .voyage-tete h2 { margin-top: 18px; }
+
+  .progression { width: min(380px, 34vw); flex: 0 0 auto; position: relative; padding-bottom: 4px; }
+  .barre { height: 2px; background: rgba(255,255,255,.14); border-radius: 2px; overflow: hidden; }
+  .barre i { display: block; height: 100%; background: var(--lime); transform-origin: left; transform: scaleX(0); }
+  .points { list-style: none; padding: 0; display: flex; justify-content: space-between; margin-top: -7px; }
+  .points li { width: 12px; height: 12px; border-radius: 50%; background: var(--nuit); border: 2px solid rgba(255,255,255,.3); position: relative; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+  .points li span { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: rgba(255,255,255,.4); letter-spacing: .06em; transition: color .3s; }
+  .points li:global(.actif) { background: var(--lime); border-color: var(--lime); transform: scale(1.25); }
+  .points li:global(.actif) span { color: var(--lime); }
+
+  .piste { display: flex; gap: 28px; padding: 0 max(28px, calc((100vw - var(--max)) / 2 + 28px)); width: max-content; will-change: transform; }
+  .etape { width: min(440px, 34vw); flex: 0 0 auto; }
+  .etape-img { position: relative; height: clamp(220px, calc(100vh - 520px), 520px); border-radius: 22px; overflow: hidden; background: #1b2a1f; }
+  .etape-img :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); }
+  .horodatage { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; background: rgba(13,23,16,.72); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 10px 14px; font-size: 13px; color: rgba(255,255,255,.8); }
+  .horodatage b { font-family: var(--font-titre); font-size: 22px; color: #fff; letter-spacing: -.02em; line-height: 1.1; }
+  .etape-txt { padding: 22px 4px 0; }
+  .num { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--lime); }
+  .etape-txt h3 { font-size: 30px; margin: 10px 0 10px; }
+  .etape-txt p { color: rgba(255,255,255,.68); font-size: 16px; max-width: 400px; }
+  .etape-fin { display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-right: 60px; width: min(420px, 32vw); }
+  .etape-fin p { font-family: var(--font-titre); font-size: clamp(28px, 2.8vw, 40px); line-height: 1.1; letter-spacing: -.025em; font-weight: 600; }
+  .etape-fin .btn { align-self: flex-start; }
+
+  /* Mobile et tablette : défilement vertical classique avec une ligne de temps */
+  @media (max-width: 999px) {
+    .voyage-pin { padding: 90px 0; min-height: 0; }
+    .voyage-tete { flex-direction: column; align-items: flex-start; margin-bottom: 40px; }
+    .progression { display: none; }
+    .piste { flex-direction: column; width: auto; gap: 44px; padding: 0 20px 0 52px; position: relative; }
+    .piste::before { content: ""; position: absolute; left: 25px; top: 8px; bottom: 8px; width: 2px; background: rgba(255,255,255,.14); }
+    .etape, .etape-fin { width: 100%; position: relative; }
+    .etape::before { content: ""; position: absolute; left: -33px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 5px rgba(155,226,122,.18); }
+    .etape-fin::before { display: none; }
+    .etape-img { height: auto; aspect-ratio: 16 / 11; }
+    .etape-fin { padding-right: 0; }
+  }
+</style>

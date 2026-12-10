@@ -1,0 +1,63 @@
+---
+import { stats } from '../data/stats';
+
+const hubs = new Set(stats.hubs);
+---
+
+<section class="reseau sombre" id="reseau">
+  <div class="wrap">
+    <div class="tete">
+      <div data-reveal>
+        <span class="eyebrow">Notre réseau</span>
+        <h2 class="titre-section">{stats.villes.length} villes.<br /><em>Une seule promesse.</em></h2>
+      </div>
+      <p class="chapo" data-reveal>
+        Nos agences de {[...hubs].join(' et ')} centralisent les colis. Les compagnies de voyage partenaires les acheminent partout ailleurs, avec retrait en agence ou livraison à domicile.
+      </p>
+    </div>
+
+    <ul class="villes" data-stagger>
+      {stats.villes.map((v) => (
+        <li class:list={{ hub: hubs.has(v) }}>
+          {v}{hubs.has(v) && <small>Agence COREX</small>}
+        </li>
+      ))}
+    </ul>
+
+    <div class="partenaires" data-reveal>
+      <p>Ils transportent vos colis avec nous</p>
+      <ul>{stats.partenaires.map((p) => <li>{p}</li>)}</ul>
+    </div>
+
+    <div class="actions" data-reveal>
+      <a class="btn btn-l" href="#">Trouver une agence</a>
+      <a class="btn btn-v" href="#">Devenir compagnie partenaire</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .reseau { overflow: hidden; }
+  .reseau::before { content: ""; position: absolute; inset: 0; background: radial-gradient(800px 500px at 85% 0%, rgba(46,125,50,.35), transparent 70%), radial-gradient(600px 400px at 0% 100%, rgba(155,226,122,.08), transparent 70%); pointer-events: none; }
+  .wrap { position: relative; }
+  .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 64px; }
+  .tete h2 { margin-top: 18px; }
+
+  .villes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+  .villes li { font-family: var(--font-titre); font-size: clamp(20px, 2.2vw, 30px); font-weight: 600; letter-spacing: -.02em; padding: 12px 24px; border-radius: 100px; border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.88); transition: background .3s, color .3s, border-color .3s, transform .4s var(--ease); cursor: default; }
+  .villes li:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.32); transform: translateY(-3px); }
+  .villes li.hub { background: var(--lime); color: var(--nuit); border-color: var(--lime); display: inline-flex; align-items: center; gap: 12px; }
+  .villes li.hub small { font-family: var(--font-sans); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .65; }
+
+  .partenaires { margin-top: 70px; padding-top: 34px; border-top: 1px solid rgba(255,255,255,.12); display: flex; gap: 40px; align-items: baseline; }
+  .partenaires p { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.45); flex: 0 0 210px; }
+  .partenaires ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 34px; }
+  .partenaires li { font-size: 18px; font-weight: 600; color: rgba(255,255,255,.8); }
+  .actions { display: flex; gap: 14px; margin-top: 54px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .tete { flex-direction: column; align-items: flex-start; margin-bottom: 44px; }
+    .partenaires { flex-direction: column; gap: 18px; }
+    .partenaires p { flex: none; }
+  }
+</style>

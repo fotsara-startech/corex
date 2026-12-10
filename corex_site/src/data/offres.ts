@@ -1,58 +1,97 @@
-// Contenu éditable : services, étapes et tarifs.
+// Contenu éditable : voyage d'un colis, services, tarifs.
 // ⚠️ Les tarifs sont des valeurs de démonstration.
+import type { PhotoNom } from './photos';
+
+export interface EtapeVoyage {
+  heure: string;
+  lieu: string;
+  titre: string;
+  texte: string;
+  photo: PhotoNom;
+}
+
+/** Histoire d'un colis Douala → Yaoundé, racontée étape par étape. */
+export const voyage: EtapeVoyage[] = [
+  {
+    heure: '09:14',
+    lieu: 'Akwa, Douala',
+    titre: 'La collecte',
+    texte: 'Un coursier COREX passe chez vous. Il pèse, emballe si besoin et vous remet un reçu avec votre numéro de suivi.',
+    photo: 'collecte',
+  },
+  {
+    heure: '11:02',
+    lieu: 'Agence COREX, Douala',
+    titre: "L'enregistrement",
+    texte: 'Étiqueté, enregistré, rattaché à son destinataire. À partir de là, rien ne se perd : chaque mouvement laisse une trace.',
+    photo: 'enregistrement',
+  },
+  {
+    heure: '15:40',
+    lieu: 'Gare routière partenaire',
+    titre: 'Le départ',
+    texte: 'Nous le confions au prochain départ d’une compagnie partenaire. Un bordereau, un responsable, jamais un dépôt anonyme.',
+    photo: 'depart',
+  },
+  {
+    heure: '06:20',
+    lieu: 'Axe Douala – Yaoundé',
+    titre: 'La route',
+    texte: 'Le colis voyage en soute. Vous, vous recevez un SMS à chaque étape, sans avoir à appeler qui que ce soit.',
+    photo: 'route',
+  },
+  {
+    heure: '08:30',
+    lieu: 'Agence COREX, Yaoundé',
+    titre: 'La tournée',
+    texte: 'Réceptionné, contrôlé, confié à un coursier de la bonne zone. Il appelle le destinataire avant de passer.',
+    photo: 'tournee',
+  },
+  {
+    heure: '10:37',
+    lieu: 'Bastos, Yaoundé',
+    titre: 'La remise',
+    texte: 'Remis en main propre. Si le destinataire paie à la livraison, l’argent est encaissé puis reversé à l’expéditeur.',
+    photo: 'remise',
+  },
+];
 
 export interface Service {
+  numero: string;
   titre: string;
-  resume: string;
+  texte: string;
   points: string[];
-  /** Contenu interne d'un <svg viewBox="0 0 24 24"> (trait, 2px). */
-  icone: string;
+  photo: PhotoNom;
 }
 
 export const services: Service[] = [
   {
+    numero: '01',
     titre: 'Collecte à domicile',
-    resume: 'Un coursier passe prendre le colis chez vous ou à votre boutique.',
+    texte: 'Plus besoin de traverser la ville : un coursier vient chercher le colis chez vous ou à votre boutique.',
     points: ['Créneau au choix', 'Reçu remis sur place', 'Emballage possible'],
-    icone: '<path d="M3 9l9-6 9 6v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M9 21V12h6v9"/>',
+    photo: 'serviceCollecte',
   },
   {
+    numero: '02',
     titre: 'Expédition inter-villes',
-    resume: 'Départs quotidiens via nos agences de voyage partenaires.',
-    points: ['Douala ⇄ Yaoundé en 1 jour', '10 régions couvertes', 'Colis tracé à chaque relais'],
-    icone:
-      '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    texte: 'Départs quotidiens avec nos compagnies de voyage partenaires, vers toutes les grandes villes du pays.',
+    points: ['Douala ⇄ Yaoundé en 24 h', 'Colis tracé à chaque relais', 'Assurance sur déclaration'],
+    photo: 'serviceExpedition',
   },
   {
+    numero: '03',
     titre: 'Livraison à domicile',
-    resume: 'Le destinataire est livré chez lui, par zone, sans se déplacer.',
-    points: ['Appel avant passage', 'Preuve de livraison signée', 'Ou retrait en agence'],
-    icone: '<circle cx="12" cy="10" r="3"/><path d="M12 22s8-5.5 8-12a8 8 0 10-16 0c0 6.5 8 12 8 12z"/>',
+    texte: 'Le destinataire est livré chez lui, par zone, ou retire son colis en agence s’il le préfère.',
+    points: ['Appel avant passage', 'Preuve de remise', 'Retrait en agence possible'],
+    photo: 'serviceLivraison',
   },
   {
+    numero: '04',
     titre: 'Paiement à la livraison',
-    resume: 'Vous vendez, nous encaissons pour vous et vous reversons.',
-    points: ['Espèces, OM, MoMo', 'Reversement sous 48 h', 'Relevé détaillé'],
-    icone: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
-  },
-];
-
-export const etapes = [
-  {
-    titre: 'Vous nous appelez',
-    texte: 'Par téléphone, WhatsApp ou le formulaire. On confirme le tarif avant toute collecte.',
-  },
-  {
-    titre: 'On collecte le colis',
-    texte: 'Le coursier pèse, enregistre et vous remet un reçu avec votre numéro de suivi.',
-  },
-  {
-    titre: 'Le colis voyage',
-    texte: 'Dépôt en agence partenaire, transit, arrivée. Chaque étape est enregistrée et notifiée.',
-  },
-  {
-    titre: 'Livraison et paiement',
-    texte: 'Livré à domicile ou retiré en agence. Le destinataire paie, vous êtes reversé.',
+    texte: 'Vous vendez, nous encaissons à la remise et vous reversons. Vos clients paient en confiance.',
+    points: ['Espèces, Orange Money, MoMo', 'Reversement rapide', 'Relevé détaillé'],
+    photo: 'servicePaiement',
   },
 ];
 
@@ -97,4 +136,4 @@ export const tarifs: Tarif[] = [
 
 export const tarifsIntro = "Tarifs indicatifs par colis jusqu'à 5 kg. Au-delà, 300 FCFA par kilo supplémentaire.";
 export const tarifsNote =
-  'au-delà de 50 000 FCFA déclarés, une assurance de 1 % de la valeur s\'ajoute au tarif. Les colis fragiles, volumineux ou alimentaires font l\'objet d\'un devis sur mesure.';
+  "au-delà de 50 000 FCFA déclarés, une assurance de 1 % de la valeur s'ajoute au tarif. Les colis fragiles, volumineux ou alimentaires font l'objet d'un devis sur mesure.";
