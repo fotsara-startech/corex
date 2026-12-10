@@ -36,7 +36,34 @@ const db = getFirestore();
 
 const compter = async (q) => (await q.count().get()).data().count;
 const nettoyer = (v) => (typeof v === 'string' ? v.trim() : '');
-const titre = (v) => v.charAt(0).toUpperCase() + v.slice(1);
+// Les noms sont saisis à la main dans l'application : majuscules, sans
+// accents, parfois plusieurs villes sur une ligne (« YAOUNDE - EDEA »).
+const sansAccent = (v) => v.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
+const enTitre = (v) =>
+  v.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, sep, c) => sep + c.toUpperCase());
+
+/** Orthographe correcte des villes connues (clé : majuscules sans accent). */
+const VILLES = {
+  YAOUNDE: 'Yaoundé', NGAOUNDERE: 'Ngaoundéré', EDEA: 'Édéa', ESEKA: 'Éséka',
+  DSHANG: 'Dschang', DSCHANG: 'Dschang', SANGMELIMA: 'Sangmélima', BANGANGTE: 'Bangangté',
+  IDINAU: 'Idenau', IDENAU: 'Idenau', MUTENGUENE: 'Mutengene', 'GAROUA BOULAI': 'Garoua-Boulaï',
+};
+/** Pays saisis comme des villes : ignorés (la ville suffit). */
+const PAYS = new Set(['GABON', 'CAMEROUN', 'TCHAD', 'GUINEE EQUATORIALE']);
+/** Villes hors du Cameroun, mises en avant sur le site. */
+const ETRANGER = { LIBREVILLE: 'Gabon' };
+
+function villesDe(brut) {
+  return nettoyer(brut)
+    .split(/\s*[-–,/]\s*/)
+    .map((v) => v.replace(/\s+/g, ' ').trim())
+    .filter((v) => v.length > 1 && !PAYS.has(sansAccent(v)))
+    .map((v) => VILLES[sansAccent(v)] ?? enTitre(v));
+}
+
+/** Entrées de agencesTransport qui ne sont pas des compagnies de voyage. */
+const PAS_PARTENAIRE = /COREX|CHAUFFEUR|BUREAU/;
+const titre = enTitre;
 
 async function main() {
   const colis = db.collection('colis');
@@ -54,9 +81,9 @@ async function main() {
   for (const d of transport.docs) {
     const a = d.data();
     if (a.isActive === false) continue;
-    const nom = nettoyer(a.nom);
-    if (nom) partenaires.push(nom);
-    for (const v of a.villesDesservies ?? []) if (nettoyer(v)) villes.add(titre(nettoyer(v)));
+    const nom = nettoyer(a.nom).replace(/\s+/g, ' ');
+    if (nom && !PAS_PARTENAIRE.test(sansAccent(nom))) partenaires.push(enTitre(nom));
+    for (const v of a.villesDesservies ?? []) villesDe(v).forEach((x) => villes.add(x));
   }
 
   // Agences COREX : leurs villes sont les « hubs ».
@@ -65,18 +92,16 @@ async function main() {
   for (const d of agences.docs) {
     const a = d.data();
     if (a.isActive === false) continue;
-    const v = nettoyer(a.ville);
-    if (v) {
-      hubs.add(titre(v));
-      villes.add(titre(v));
+    for (const v of villesDe(a.ville)) {
+      hubs.add(v);
+      villes.add(v);
     }
   }
 
   // Villes des zones de livraison.
   const zones = await db.collection('zones').get();
   for (const d of zones.docs) {
-    const v = nettoyer(d.data().ville);
-    if (v) villes.add(titre(v));
+    villesDe(d.data().ville).forEach((v) => villes.add(v));
   }
 
   // Ancienneté : premier colis collecté.
@@ -94,7 +119,8 @@ async function main() {
     })
     .filter((h) => h !== null)
     .sort((a, b) => a - b);
-  const delaiMedianHeures = heures.length ? Math.round(heures[Math.floor(heures.length / 2)]) : null;
+  // En dessous de 50 livraisons datées, la médiane ne veut rien dire.
+  const delaiMedianHeures = heures.length >= 50 ? Math.round(heures[Math.floor(heures.length / 2)]) : null;
 
   const stats = {
     source: 'firestore',
@@ -103,9 +129,10 @@ async function main() {
     colisTotal,
     colisLivres,
     clients,
-    partenaires: [...new Set(partenaires)].sort((a, b) => a.localeCompare(b, 'fr')),
+    partenaires: [...new Map(partenaires.map((p) => [sansAccent(p), p])).values()].sort((a, b) => a.localeCompare(b, 'fr')),
     hubs: [...hubs].sort((a, b) => a.localeCompare(b, 'fr')),
-    villes: [...villes].sort((a, b) => a.localeCompare(b, 'fr')),
+    villes: [...villes].filter((v) => !ETRANGER[sansAccent(v)]).sort((a, b) => a.localeCompare(b, 'fr')),
+    etranger: [...villes].filter((v) => ETRANGER[sansAccent(v)]).map((v) => ({ ville: v, pays: ETRANGER[sansAccent(v)] })),
     depuis,
     delaiMedianHeures,
     echantillonDelai: heures.length,

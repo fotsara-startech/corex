@@ -1,5 +1,5 @@
 ---
-import { stats } from '../data/stats';
+import { stats, nbVilles, liste } from '../data/stats';
 
 const hubs = new Set(stats.hubs);
 ---
@@ -9,10 +9,10 @@ const hubs = new Set(stats.hubs);
     <div class="tete">
       <div data-reveal>
         <span class="eyebrow">Notre réseau</span>
-        <h2 class="titre-section">{stats.villes.length} villes.<br /><em>Une seule promesse.</em></h2>
+        <h2 class="titre-section">{nbVilles} villes.<br /><em>Une seule promesse.</em></h2>
       </div>
       <p class="chapo" data-reveal>
-        Nos agences de {[...hubs].join(' et ')} centralisent les colis. Les compagnies de voyage partenaires les acheminent partout ailleurs, avec retrait en agence ou livraison à domicile.
+        Nos agences de {liste([...hubs])} centralisent les colis. {stats.partenaires.length} compagnies de voyage partenaires les acheminent partout ailleurs{stats.etranger.length ? <> — et jusqu'à {liste(stats.etranger.map((e) => `${e.ville} (${e.pays})`))}</> : null}, avec retrait en agence ou livraison à domicile.
       </p>
     </div>
 
@@ -20,6 +20,11 @@ const hubs = new Set(stats.hubs);
       {stats.villes.map((v) => (
         <li class:list={{ hub: hubs.has(v) }}>
           {v}{hubs.has(v) && <small>Agence COREX</small>}
+        </li>
+      ))}
+      {stats.etranger.map((e) => (
+        <li class="etranger">
+          {e.ville}<small>{e.pays}</small>
         </li>
       ))}
     </ul>
@@ -47,6 +52,8 @@ const hubs = new Set(stats.hubs);
   .villes li { font-family: var(--font-titre); font-size: clamp(20px, 2.2vw, 30px); font-weight: 600; letter-spacing: -.02em; padding: 12px 24px; border-radius: 100px; border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.88); transition: background .3s, color .3s, border-color .3s, transform .4s var(--ease); cursor: default; }
   .villes li:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.32); transform: translateY(-3px); }
   .villes li.hub { background: var(--lime); color: var(--nuit); border-color: var(--lime); display: inline-flex; align-items: center; gap: 12px; }
+  .villes li.etranger { border-color: var(--lime); color: var(--lime); display: inline-flex; align-items: center; gap: 12px; }
+  .villes li.etranger small { font-family: var(--font-sans); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
   .villes li.hub small { font-family: var(--font-sans); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .65; }
 
   .partenaires { margin-top: 70px; padding-top: 34px; border-top: 1px solid rgba(255,255,255,.12); display: flex; gap: 40px; align-items: baseline; }
@@ -58,6 +65,8 @@ const hubs = new Set(stats.hubs);
   @media (max-width: 760px) {
     .tete { flex-direction: column; align-items: flex-start; margin-bottom: 44px; }
     .partenaires { flex-direction: column; gap: 18px; }
+    .villes { gap: 8px; }
+    .villes li { font-size: 17px; padding: 8px 15px; }
     .partenaires p { flex: none; }
   }
 </style>

@@ -2,7 +2,7 @@
 import Photo from './Photo.astro';
 import WhatsAppIcon from './WhatsAppIcon.astro';
 import { site } from '../data/site';
-import { stats, nombre } from '../data/stats';
+import { stats, nombre, nbVilles } from '../data/stats';
 ---
 
 <section class="hero" id="accueil">
@@ -35,8 +35,8 @@ import { stats, nombre } from '../data/stats';
 
   <div class="wrap hero-bas" data-hero-el>
     <dl class="hero-stats">
-      <div><dt>Colis livrés</dt><dd data-count={stats.colisLivres}>{nombre(stats.colisLivres)}</dd></div>
-      <div><dt>Villes desservies</dt><dd data-count={stats.villes.length}>{stats.villes.length}</dd></div>
+      <div><dt>Colis pris en charge</dt><dd data-count={stats.colisTotal}>{nombre(stats.colisTotal)}</dd></div>
+      <div><dt>Villes desservies</dt><dd data-count={nbVilles}>{nbVilles}</dd></div>
       <div><dt>Compagnies partenaires</dt><dd data-count={stats.partenaires.length}>{stats.partenaires.length}</dd></div>
     </dl>
     <a class="defiler" href="#manifeste" aria-label="Défiler vers la suite">

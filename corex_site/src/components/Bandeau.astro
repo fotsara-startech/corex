@@ -3,7 +3,7 @@ import { stats } from '../data/stats';
 
 // Deux bandes défilantes en sens opposés : compagnies partenaires, puis villes.
 const ligne1 = stats.partenaires;
-const ligne2 = stats.villes;
+const ligne2 = [...stats.villes, ...stats.etranger.map((e) => e.ville)];
 ---
 
 <div class="bandeau" aria-label="Compagnies partenaires et villes desservies">

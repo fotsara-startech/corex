@@ -1,11 +1,14 @@
 ---
 import Photo from './Photo.astro';
-import { stats, nombre } from '../data/stats';
+import { stats, nombre, nbVilles } from '../data/stats';
+
+// « Depuis 2026 » n'a de sens qu'avec un peu de recul.
+const depuis = stats.depuis && stats.depuis < new Date().getFullYear() ? stats.depuis : null;
 
 const items = [
-  { valeur: stats.colisLivres, libelle: 'colis remis à leur destinataire' },
+  { valeur: stats.colisTotal, libelle: 'colis pris en charge par nos équipes' },
   { valeur: stats.clients, libelle: 'clients nous ont confié un envoi' },
-  { valeur: stats.villes.length, libelle: 'villes desservies dans le pays' },
+  { valeur: nbVilles, libelle: stats.etranger.length ? 'villes desservies, au Cameroun et au-delà' : 'villes desservies dans le pays' },
   stats.delaiMedianHeures
     ? { valeur: stats.delaiMedianHeures, suffixe: ' h', libelle: 'entre la collecte et la remise, en général' }
     : { valeur: stats.partenaires.length, libelle: 'compagnies de voyage partenaires' },
@@ -21,7 +24,7 @@ const items = [
     <div class="tete" data-reveal>
       <span class="eyebrow">En chiffres</span>
       <h2 class="titre-section">
-        {stats.depuis ? <>Depuis {stats.depuis},<br /></> : null}<em>la confiance se mesure.</em>
+        {depuis ? <>Depuis {depuis},<br /></> : <>La confiance<br /></>}<em>{depuis ? 'la confiance se mesure.' : 'se mesure.'}</em>
       </h2>
     </div>
     <div class="grille" data-stagger>

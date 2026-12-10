@@ -12,6 +12,8 @@ export interface Stats {
   partenaires: string[];
   hubs: string[];
   villes: string[];
+  /** Villes desservies hors du Cameroun. */
+  etranger: { ville: string; pays: string }[];
   depuis: number | null;
   delaiMedianHeures: number | null;
 }
@@ -24,6 +26,7 @@ const DEMO: Stats = {
   partenaires: ['Général Express', 'Touristique Express', 'Garanti Express', 'Buca Voyages', 'Musango', 'Finexs Voyages', 'Avenir Voyages', 'United Express'],
   hubs: ['Douala', 'Yaoundé'],
   villes: ['Bafoussam', 'Bamenda', 'Bertoua', 'Buea', 'Douala', 'Ebolowa', 'Edéa', 'Garoua', 'Kribi', 'Limbe', 'Maroua', 'Ngaoundéré', 'Nkongsamba', 'Yaoundé'],
+  etranger: [],
   depuis: 2023,
   delaiMedianHeures: 26,
 };
@@ -41,8 +44,15 @@ export const stats: Stats = reel
       partenaires: reel.partenaires?.length ? reel.partenaires : DEMO.partenaires,
       hubs: reel.hubs?.length ? reel.hubs : DEMO.hubs,
       villes: reel.villes?.length ? reel.villes : DEMO.villes,
+      etranger: reel.etranger ?? [],
     }
   : DEMO;
 
 /** 18400 -> « 18 400 » (espace fine insécable, usage français). */
+/** Nombre total de villes desservies, étranger compris. */
+export const nbVilles = stats.villes.length + stats.etranger.length;
+
+/** ["Douala", "Yaoundé", "Bertoua"] -> « Douala, Yaoundé et Bertoua ». */
+export const liste = (l: string[]) => new Intl.ListFormat('fr', { type: 'conjunction' }).format(l);
+
 export const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
