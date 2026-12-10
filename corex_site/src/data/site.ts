@@ -6,9 +6,9 @@ export const site = {
   titre: 'COREX SARL — Collecte, expédition et livraison de colis au Cameroun',
   description:
     "COREX SARL assure la collecte, l'expédition inter-villes via agences de voyage partenaires, le suivi en temps réel et la livraison à domicile de vos colis partout au Cameroun.",
-  telephone: '+237 6 00 00 00 00',
-  telephoneHref: 'tel:+237600000000',
-  whatsapp: 'https://wa.me/237600000000',
+  telephone: '+237 6 76 58 81 42',
+  telephoneHref: 'tel:+237676588142',
+  whatsapp: 'https://wa.me/237676588142',
   email: 'contact@corex-sarl.com',
   horaires: 'Lun – Sam · 7h30 – 18h30',
   adresses: [
